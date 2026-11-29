@@ -29,6 +29,27 @@ def label(value, field):
     return value
 
 
+# Exact row and table locators verified against the Stage 3 Pass 3 v0.1 members
+# identified by digest in data/evidence.json. Synthetic case IDs may differ.
+HOUSEHOLD_SOURCES = frozenset((
+    "3D_household_cases.csv#C01",
+    "3D_household_cases.csv#C02a",
+    "3D_household_cases.csv#C02b",
+    "3D_additional_cases.csv#P2-C10",
+))
+SCENARIO_SOURCES = frozenset((
+    "3D_additional_cases.csv#P2-C10",
+    "3D_additional_cases.csv#P2-C02",
+    "P3-H_Stage4_technical_handoff.md#GB UC and household comparator",
+))
+
+
+def evidence_source(value, kind, allowed):
+    if label(value, "source") not in allowed:
+        raise ValueError(f"unknown {kind} evidence reference: {value!r}")
+    return value
+
+
 @dataclass(frozen=True)
 class Case:
     case_id: str
@@ -70,7 +91,7 @@ def read_case(item, common):
     )
     household.validate()
     return Case(label(item["case_id"], "case_id"), label(item["unit_id"], "unit_id"),
-                label(item["source"], "source"), household)
+                evidence_source(item["source"], "household", HOUSEHOLD_SOURCES), household)
 
 
 def read_cases(data):
@@ -93,15 +114,16 @@ def read_cases(data):
 
 def read_policy(data):
     fields(data, ("id", "source", "status", "mode"), ("amount_gbp",))
-    for key in ("id", "source", "mode"):
+    for key in ("id", "mode"):
         label(data[key], key)
     if data["status"] != "illustrative":
         raise ValueError("research scenario status must be illustrative")
     if data["mode"] == "identity":
         fields(data, ("id", "source", "status", "mode"))
-        return Policy()
-    fields(data, ("id", "source", "status", "mode", "amount_gbp"))
-    return Policy(data["mode"], pence(data["amount_gbp"]))
+    else:
+        fields(data, ("id", "source", "status", "mode", "amount_gbp"))
+    evidence_source(data["source"], "scenario", SCENARIO_SOURCES)
+    return Policy(data["mode"], pence(data.get("amount_gbp", "0")))
 
 
 def read_rules(data):

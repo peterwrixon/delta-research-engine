@@ -42,6 +42,9 @@ def publish(directory, files):
 
 
 def run(case_path, scenario_path, output, root):
+    if Path(__file__).resolve().parent != (root / "src/delta_engine").resolve():
+        raise ValueError("installed delta-engine belongs to a different checkout; "
+                         "run uv sync --locked and use this checkout's executable")
     # Hash the same bytes we parse. Input paths are caller-local and may change between runs.
     paths = {"cases": case_path, "scenario": scenario_path, "rules": root / "data/rules/gb-2026-27.json",
              "evidence": root / "data/evidence.json", "lock": root / "uv.lock"}

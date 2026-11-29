@@ -3,6 +3,7 @@ from decimal import Decimal
 from hashlib import sha256
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -110,3 +111,38 @@ def test_cli_rejects_unsupported_case_without_publishing(tmp_path):
     assert result.returncode == 2
     assert "case 1: unsupported sanction" in result.stderr
     assert not output.exists()
+
+
+@pytest.mark.parametrize("kind", ["household", "scenario"])
+def test_cli_rejects_mistyped_evidence_reference_before_output(tmp_path, kind):
+    bad = "3D_additional_cases.csv#P2-C1O"
+    input_path = CASES if kind == "household" else EXTENSION
+    changed = tmp_path / input_path.name
+    changed.write_text(input_path.read_text().replace("3D_additional_cases.csv#P2-C10", bad))
+    output = tmp_path / "runs" / "bundle"
+    cases = changed if kind == "household" else CASES
+    scenario = changed if kind == "scenario" else EXTENSION
+    cli = Path(sys.executable).with_name("delta-engine")
+    result = subprocess.run([cli, *args(output, scenario, cases)], capture_output=True, text=True)
+    assert result.returncode == 2
+    assert f"unknown {kind} evidence reference: {bad!r}" in result.stderr
+    assert not output.parent.exists()
+
+
+def test_installed_cli_rejects_a_different_checkout(tmp_path):
+    # A second complete runtime tree, including distinct formula source. This
+    # also exercises the regression when the reviewer runs tests from a ZIP.
+    other = tmp_path / "checkout-b"
+    for directory in ("src", "config", "data"):
+        shutil.copytree(directory, other / directory)
+    for filename in ("pyproject.toml", ".python-version", "uv.lock"):
+        shutil.copyfile(filename, other / filename)
+    model = other / "src/delta_engine/model.py"
+    model.write_text(model.read_text().replace("gb-uc-case-period/1", "checkout-b"))
+    output = other / "outputs" / "bundle"
+    cli_from_a = Path(sys.executable).with_name("delta-engine")
+    result = subprocess.run([cli_from_a, *args(output, EXTENSION)], cwd=other,
+                            capture_output=True, text=True)
+    assert result.returncode == 2
+    assert "different checkout" in result.stderr
+    assert not output.parent.exists()

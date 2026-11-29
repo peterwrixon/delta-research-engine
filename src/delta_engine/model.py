@@ -107,7 +107,7 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
     maximum = rules.standard + child
     offset = min(household.earnings, allowance)
     excess = household.earnings - offset
-    # Round the non-negative reduction once, nearest penny, half up.
+    # UC Regulations 2013, regs 22(1)(b) and 6(1): round the deduction half up.
     reduction = (excess * rules.taper_percent + 50) // 100
     return Award(rules.standard, child, maximum, basis, allowance, offset, excess,
                  reduction, max(0, maximum - reduction))

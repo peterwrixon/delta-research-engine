@@ -1,5 +1,14 @@
 {
   "vintage": "GB-UC-2026-27",
+  "earnings_reduction_rounding": {
+    "source_id": "REG",
+    "amount": "Earned income deduction under regulation 22(1)(b)",
+    "rule": "Regulation 6(1), nearest penny with half a penny rounded up",
+    "references": [
+      "https://www.legislation.gov.uk/uksi/2013/376/regulation/6",
+      "https://www.legislation.gov.uk/uksi/2013/376/regulation/22"
+    ]
+  },
   "jurisdiction": "GB",
   "supported_ap_starts_from": "2026-10-01",
   "supported_ap_starts_before": "2027-04-01",
