@@ -65,11 +65,13 @@ def run(case_path, scenario_path, output, root):
     provenance = {
         "formula_version": FORMULA_VERSION,
         "formula": "childcare = min(round_half_up(eligible attributable pence * childcare_percent / 100), "
-                   "one-child maximum); residual childcare cost = expenditure - childcare; "
+                   "one-child maximum); childcare bill less element, before earnings deduction = expenditure - childcare; "
                    "maximum = standard + child + childcare + payable_lcwra + payable_carer; "
                    "excess = max(0, earnings - allowance); "
                    "reduction = excess * taper_percent / 100, rounded to nearest penny, half up; "
                    "entitlement = max(0, maximum - reduction); claimant payable cash = DWP direct transfer = entitlement",
+        "childcare_affordability": "For each policy, compare payable UC for the same unit and AP with "
+                                   "and without childcare costs. Subtract that increase from the full bill.",
         "sha256_code_fingerprint": digest(json_text(code).encode()), "code_file_sha256": code,
         "input_sha256": {k: digest(v) for k, v in raw.items()}, "statutory": statutory,
         "evidence": evidence, "scenario": scenario,

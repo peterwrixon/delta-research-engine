@@ -1,10 +1,10 @@
 """Build case rows once and render the reviewer-facing table from those rows."""
 
 import csv
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from io import StringIO
 
-from .model import calculate
+from .model import Policy, calculate
 
 
 def gbp(pence):
@@ -29,11 +29,17 @@ def compare(cases, rules, vintage, policy, scenario):
         row = dict(case_id=case.case_id, unit_id=case.unit_id, ap_start=h.ap_start.isoformat(),
                    ap_end=h.ap_end.isoformat(), vintage=vintage, scenario=scenario["id"],
                    assessed_earnings_gbp=gbp(h.earnings))
+        bill = h.childcare.paid if h.childcare else 0
         row.update(lcwra_group=h.lcwra_group or "none",
-                   childcare_paid_gbp=gbp(h.childcare.paid if h.childcare else 0),
+                   childcare_paid_gbp=gbp(bill),
                    eligible_attributable_childcare_gbp=gbp(h.childcare.eligible_attributable if h.childcare else 0))
-        for side, award in (("current", current), ("scenario", alternative)):
+        for side, award, side_policy in (("current", current, Policy()), ("scenario", alternative, policy)):
             row.update({f"{side}_{k}": v for k, v in award_columns(award).items()})
+            without = calculate(replace(h, childcare=None), rules, side_policy) if h.childcare else award
+            increase = award.claimant_payable_cash - without.claimant_payable_cash
+            row[f"{side}_payable_uc_without_childcare_gbp"] = gbp(without.claimant_payable_cash)
+            row[f"{side}_payable_uc_increase_from_childcare_gbp"] = gbp(increase)
+            row[f"{side}_childcare_bill_less_payable_uc_increase_gbp"] = gbp(bill - increase)
         for name in ("entitlement", "claimant_payable_cash", "dwp_direct_transfer"):
             row[f"delta_{name}_gbp"] = gbp(getattr(alternative, name) - getattr(current, name))
         rows.append(row)
@@ -80,7 +86,8 @@ def comparison_report(rows):
                      "{delta_dwp_direct_transfer_gbp} |".format(**row))
     if any(r["current_specialist_decision"] != "none" or r["childcare_paid_gbp"] != "0.00" for r in rows):
         lines.extend(["", "### Current-law components and childcare costs (GBP)", "",
-                      "| Case | Standard | Child | Childcare paid | Eligible | Childcare element | Residual cost | "
+                      "| Case | Standard | Child | Childcare paid | Eligible | Childcare element | "
+                      "Childcare bill less element, before earnings deduction | "
                       "LCWRA group | LCWRA | Carer | Decision | Earnings deduction |",
                       "|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---|---:|"])
         for r in rows:
@@ -89,4 +96,19 @@ def comparison_report(rows):
                           "{current_childcare_element_gbp} | {current_residual_childcare_cost_gbp} | "
                           "{lcwra_group} | {current_lcwra_element_gbp} | {current_carer_element_gbp} | "
                           "{current_specialist_decision} | {current_earnings_reduction_gbp} |").format(**r))
+    childcare_rows = [r for r in rows if r["childcare_paid_gbp"] != "0.00"]
+    if childcare_rows:
+        lines.extend(["", "### Childcare affordability (GBP)", "",
+                      "Each row compares the same household and period under the same policy. "
+                      "Only the childcare cost changes.", "",
+                      "| Case | Policy | Childcare bill | Payable UC without childcare | Payable UC with childcare | "
+                      "Increase in payable UC | Childcare bill less increase in payable UC |",
+                      "|---|---|---:|---:|---:|---:|---:|"])
+        for r in childcare_rows:
+            for side, policy_label in (("current", "Current law"), ("scenario", r["scenario"])):
+                lines.append(f"| {r['case_id']} | {policy_label} | {r['childcare_paid_gbp']} | "
+                             f"{r[side + '_payable_uc_without_childcare_gbp']} | "
+                             f"{r[side + '_claimant_payable_cash_gbp']} | "
+                             f"{r[side + '_payable_uc_increase_from_childcare_gbp']} | "
+                             f"{r[side + '_childcare_bill_less_payable_uc_increase_gbp']} |")
     return "\n".join(lines) + "\n"

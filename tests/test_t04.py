@@ -142,3 +142,26 @@ def test_cli_transmits_changed_facts_to_outputs_and_traces(tmp_path):
             r["current_entitlement_gbp"]) == ("217.26", "0.00", "642.16")
     assert "29(4)" in r["current_specialist_decision"]
     assert {"A-009", "A-011", "A-024", "A-025", "A-026"} <= set(traces["C04a"]["rule_claim_ids"])
+
+
+@pytest.mark.parametrize("earnings,current,adverse", [
+    ("900.00", ("624.34", "964.34", "340.00", "60.00"), ("481.34", "821.34", "340.00", "60.00")),
+    ("2400.00", ("0.00", "139.34", "139.34", "260.66"), ("0.00", "0.00", "0.00", "400.00")),
+])
+def test_childcare_affordability_from_payable_uc(tmp_path, earnings, current, adverse):
+    fixture = tmp_path / "households.toml"
+    fixture.write_text(FIXTURE.read_text().replace('assessed_earnings_gbp = "900.00"',
+                                                  f'assessed_earnings_gbp = "{earnings}"'))
+    out = tmp_path / "comparison"
+    rows, traces = run_cli(out, cases=fixture, scenario="adverse_work_allowance")
+    row = rows["C03"]
+    assert traces["C03"]["result"] == row
+    report = (out / "comparison.md").read_text()
+    assert "Childcare bill less element, before earnings deduction" in report
+    for side, expected, label in (("current", current, "Current law"), ("scenario", adverse, row["scenario"])):
+        assert row[f"{side}_residual_childcare_cost_gbp"] == "60.00"
+        assert tuple(row[f"{side}_{field}_gbp"] for field in (
+            "payable_uc_without_childcare", "claimant_payable_cash", "payable_uc_increase_from_childcare",
+            "childcare_bill_less_payable_uc_increase",
+        )) == expected
+        assert f"| C03 | {label} | 400.00 | " + " | ".join(expected) + " |" in report
