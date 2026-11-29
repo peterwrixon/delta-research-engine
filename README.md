@@ -39,7 +39,9 @@ A-029 anchors the monthly AP. A-002 supplies the single adult element. A-023 and
 
 Entitlement, claimant payable cash and DWP direct transfer coincide under the fixture assumptions. Values describe modelled case-period transfers. The national amount is JSON null with the reason “representative GB population inputs unavailable”.
 
-## Local review
+## T01–T03 checkpoint
+
+Implementation closed on 29 November 2026 at commit `08b13ba`. All 43 tests passed and the five files from two main comparison runs matched byte for byte.
 
 In `provenance.json`, select a trace by its result's case ID. Follow `household_source` for the case facts, `policy_source` for the scenario, and `rule_claim_ids` into `statutory.records`. Those records carry the mechanism, source IDs, locator and figure ID where applicable. The trace records the allowance basis and threshold, actual earnings offset, excess, reduction, maximum, award and transfer change. The fingerprint covers the runtime Python files, project metadata and Python pin. Separate digests identify the lock and every input.
 
