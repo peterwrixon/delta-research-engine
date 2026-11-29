@@ -1,0 +1,5 @@
+id = "P2-C02-adverse"
+mode = "replace_eligible"
+status = "illustrative"
+source = "3D_additional_cases.csv#P2-C02"
+amount_gbp = "450.00"

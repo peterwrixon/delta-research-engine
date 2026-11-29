@@ -1,0 +1,103 @@
+{
+  "release": "Stage 3 Pass 3 v0.1",
+  "checked": "2026-11-23",
+  "zip_sha256": "2afb45aee6c218210db7f19a0837ff805901b31ff097d2058a379288d36c2fb3",
+  "member_sha256": {
+    "P3-H_Stage4_technical_handoff.md": "3421cfccbe4d3830ac0a4ff63648d6b4cc3a1c2016b3e56f052781d57ffeb84a",
+    "00_sources.csv": "d5f84b13a7b33efedcab4359c56b5b1a230ede5915ff95b12a6138cf46e04647",
+    "3A_baseline.csv": "d08b5a1540b661c6f3f670ed6c183f1d6b85ec3d1e15021d6e5dcaccad5da0d0",
+    "3B_claims.csv": "8b24d46aa135f40b2aba5d1eb48f5718213db81ae0757382319fb7db99d3802f",
+    "3B_figures.csv": "c107955d5f38af178eee18363096cee287bb7c4ff08d85771c5a999197ee4347",
+    "3D_comparator.md": "9ed2b49302c9cca641d17cc4e6c5eb6ec52ea42a2975b7b2751222a832a5a384",
+    "3D_household_cases.csv": "65ef4db68ac23a9bd4b869c940a0decbe97fd54eae38e53d07977baf60011b87",
+    "3D_additional_cases.csv": "ed069998855d4f867b0ba467b82ce7b16933e3c6f1b5f115fa6c38da479efa07"
+  },
+  "sources": {
+    "RATES": {
+      "organisation": "DWP",
+      "title": "Benefit and pension rates 2026 to 2027 - GOV.UK",
+      "url": "https://www.gov.uk/government/publications/benefit-and-pension-rates-2026-to-2027/proposed-benefit-and-pension-rates-2026-to-2027",
+      "section_or_table": "2026/27 UC rates, allowances, tariff income, benefit cap",
+      "vintage": "2026/27 final table",
+      "last_checked": "2026-11-23"
+    },
+    "REG": {
+      "organisation": "UK legislation",
+      "title": "Universal Credit Regulations 2013 SI 376, point-in-time text",
+      "url": "https://www.legislation.gov.uk/uksi/2013/376/2026-11-23/data.xml",
+      "section_or_table": "Universal Credit Regulations 2013 SI 376, point-in-time text",
+      "vintage": "23 November 2026 point-in-time XML, subject to editorial outstanding changes",
+      "last_checked": "2026-11-23"
+    },
+    "UP": {
+      "organisation": "UK legislation",
+      "title": "Social Security Benefits Up-rating Order 2026 art 32 and Sch 13",
+      "url": "https://www.legislation.gov.uk/uksi/2026/148/made/data.xml",
+      "section_or_table": "Social Security Benefits Up-rating Order 2026 art 32 and Sch 13",
+      "vintage": "2026 as made",
+      "last_checked": "2026-11-23"
+    },
+    "STD": {
+      "organisation": "UK legislation",
+      "title": "The Universal Credit and Employment and Support Allowance (Rates of Allowances) (Amendment) Regulations 2026",
+      "url": "https://www.legislation.gov.uk/uksi/2026/113/pdfs/uksi_20260113_en.pdf",
+      "section_or_table": "SI 2026/113 regs 1 and 3, standard allowances",
+      "vintage": "2026 as made",
+      "last_checked": "2026-11-23"
+    },
+    "KIDS": {
+      "organisation": "UK Parliament",
+      "title": "Universal Credit (Removal of Two Child Limit) Act",
+      "url": "https://www.legislation.gov.uk/ukpga/2026/13/pdfs/ukpga_20260013_en.pdf",
+      "section_or_table": "UC (Removal of Two Child Limit) Act 2026 s1(4), separate s2 NI",
+      "vintage": "2026 enacted",
+      "last_checked": "2026-11-23"
+    },
+    "HLTH": {
+      "organisation": "UK Parliament",
+      "title": "Universal Credit Act 2025 ss 2–4 and Sch 1",
+      "url": "https://www.legislation.gov.uk/ukpga/2025/22/enacted/data.xml",
+      "section_or_table": "Universal Credit Act 2025 ss 2–4 and Sch 1",
+      "vintage": "2025 enacted, changes from 2026",
+      "last_checked": "2026-11-23"
+    },
+    "GUIDEK": {
+      "organisation": "DWP",
+      "title": "Universal Credit if you have children - GOV.UK",
+      "url": "https://www.gov.uk/guidance/universal-credit-if-you-have-children",
+      "section_or_table": "Extra amount for children, disability and childcare",
+      "vintage": "20 October 2026 update",
+      "last_checked": "2026-11-23"
+    },
+    "GUIDEH": {
+      "organisation": "DWP",
+      "title": "Universal Credit: what you could get if you have a health condition or disability - GOV.UK",
+      "url": "https://www.gov.uk/guidance/universal-credit-what-you-could-get-if-you-have-a-health-condition-or-disability",
+      "section_or_table": "Higher and lower LCWRA rates and qualifying groups",
+      "vintage": "April 2026 changes",
+      "last_checked": "2026-11-23"
+    },
+    "WAGE": {
+      "organisation": "DWP",
+      "title": "Universal Credit: How your wages affect your payments - GOV.UK",
+      "url": "https://www.gov.uk/universal-credit/how-your-wages-affect-your-payments",
+      "section_or_table": "How wages affect your payments",
+      "vintage": "Guidance checked 23 November 2026",
+      "last_checked": "2026-11-23"
+    },
+    "PAY": {
+      "organisation": "DWP",
+      "title": "Universal Credit: How you're paid - GOV.UK",
+      "url": "https://www.gov.uk/universal-credit/how-youre-paid",
+      "section_or_table": "Assessment period and payment frequency including Scotland",
+      "vintage": "Guidance checked 23 November 2026",
+      "last_checked": "2026-11-23"
+    }
+  },
+  "scenario_context": {
+    "claim_id": "B-012",
+    "locator": "3B_claims.csv",
+    "mechanism": "WRK-01",
+    "status": "historical illustration; scenario specifications are the named 3D_additional_cases.csv records"
+  }
+}

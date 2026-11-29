@@ -1,0 +1,95 @@
+"""Local checkout CLI. Write each result bundle as one directory."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import tomllib
+
+from .inputs import read_cases, read_policy, read_rules
+from .model import FORMULA_VERSION, national_transfer
+from .report import compare, comparison_report, csv_report
+
+
+def json_text(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def publish(directory, files):
+    directory.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=directory.parent) as temp:
+        staging = Path(temp) / "bundle"
+        staging.mkdir()
+        for name, raw in files.items():
+            (staging / name).write_bytes(raw)
+        if not directory.exists():
+            try:
+                staging.rename(directory)
+                return
+            except OSError:
+                if not directory.exists():
+                    raise
+        if (directory.is_dir() and {p.name for p in directory.iterdir()} == files.keys()
+                and all((directory / name).is_file() and (directory / name).read_bytes() == raw
+                        for name, raw in files.items())):
+            return
+        raise ValueError(f"output already exists with different contents: {directory}; choose a new output directory")
+
+
+def run(case_path, scenario_path, output, root):
+    # Hash the same bytes we parse. Input paths are caller-local and may change between runs.
+    paths = {"cases": case_path, "scenario": scenario_path, "rules": root / "data/rules/gb-2026-27.json",
+             "evidence": root / "data/evidence.json", "lock": root / "uv.lock"}
+    raw = {k: path.read_bytes() for k, path in paths.items()}
+    facts = tomllib.loads(raw["cases"].decode())
+    scenario = tomllib.loads(raw["scenario"].decode())
+    statutory = json.loads(raw["rules"])
+    evidence = json.loads(raw["evidence"])
+    cases = read_cases(facts)
+    rules = read_rules(statutory)
+    rows, traces = compare(cases, rules, statutory["vintage"], read_policy(scenario), scenario)
+    code = {str(p.relative_to(root)): digest(p.read_bytes()) for p in
+            [root / "pyproject.toml", root / ".python-version", *sorted((root / "src/delta_engine").glob("*.py"))]}
+    status = {"measure": "modelled case-period transfers", "independent_assurance": "pending",
+              "national_dwp_transfer": national_transfer(), "case_periods": len(rows),
+              "scenario": scenario["id"], "scenario_status": scenario["status"]}
+    provenance = {
+        "formula_version": FORMULA_VERSION,
+        "formula": "maximum = standard + qualifying child element; excess = max(0, earnings - allowance); "
+                   "reduction = excess * taper_percent / 100, rounded to nearest penny, half up; "
+                   "entitlement = max(0, maximum - reduction); claimant payable cash = DWP direct transfer = entitlement",
+        "sha256_code_fingerprint": digest(json_text(code).encode()), "code_file_sha256": code,
+        "input_sha256": {k: digest(v) for k, v in raw.items()}, "statutory": statutory,
+        "evidence": evidence, "scenario": scenario,
+        "assumption_source": "3D_comparator.md, Common case assumptions; assignment sets synthetic ages and calendar APs",
+        "common_assumptions": facts["common"], "traces": traces,
+    }
+    files = {"cases.csv": csv_report(rows).encode(), "comparison.md": comparison_report(rows).encode(),
+             "provenance.json": json_text(provenance).encode(), "status.json": json_text(status).encode()}
+    files["sha256.json"] = json_text({k: digest(v) for k, v in files.items()}).encode()
+    publish(output, files)
+    return status
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="delta-engine")
+    command = parser.add_subparsers(dest="command", required=True).add_parser("compare")
+    command.add_argument("--cases", type=Path, required=True)
+    command.add_argument("--scenario", type=Path, required=True)
+    command.add_argument("--output", type=Path, required=True)
+    command.add_argument("--national-total", action="store_true",
+                         help="also print the withheld national DWP transfer as JSON")
+    args = parser.parse_args(argv)
+    try:
+        status = run(args.cases, args.scenario, args.output, Path.cwd())
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.exit(2, f"delta-engine: {exc}\n")
+    if args.national_total:
+        print(json.dumps(status["national_dwp_transfer"], ensure_ascii=False))
+    else:
+        print(f"{status['case_periods']} modelled case-period transfers in {args.output}")

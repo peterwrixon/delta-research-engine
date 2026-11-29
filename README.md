@@ -1,0 +1,46 @@
+# DELTA GB Universal Credit case-period comparator
+
+A local implementation of T01–T03. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one illustrative work-allowance scenario. C02a and C02b share a unit ID across consecutive periods.
+
+## Reproduce from the checkout root
+
+The project pins CPython 3.12.16. uv installs the locked pytest and Hypothesis development dependencies. The engine runs on the Python standard library. A visible local environment directory avoids a macOS hidden-file flag that can suppress Python's editable-install path.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+uv run --locked delta-engine compare --cases data/fixtures/households.toml --scenario config/scenarios/extend_work_allowance.toml --output outputs/first-run --national-total
+uv run --locked pytest -q
+```
+
+The comparison writes `cases.csv`, `comparison.md`, `provenance.json`, `status.json` and `sha256.json`. The manifest covers the other four files. Repeating an identical run at the same path succeeds. Choose a fresh output directory when changing code or inputs. The comparison table is rendered from the same rows as the CSV.
+
+To reproduce the scenario checks and byte comparison, continue in the same shell.
+
+```sh
+uv run --locked delta-engine compare --cases data/fixtures/households.toml --scenario config/scenarios/identity.toml --output outputs/identity
+uv run --locked delta-engine compare --cases data/fixtures/households.toml --scenario config/scenarios/adverse_work_allowance.toml --output outputs/adverse
+sed 's/amount_gbp = "450.00"/amount_gbp = "500.00"/' config/scenarios/extend_work_allowance.toml > outputs/extension-500.toml
+uv run --locked delta-engine compare --cases data/fixtures/households.toml --scenario outputs/extension-500.toml --output outputs/extension-500
+uv run --locked delta-engine compare --cases data/fixtures/households.toml --scenario config/scenarios/extend_work_allowance.toml --output outputs/repeat
+diff -r outputs/first-run outputs/repeat
+```
+
+## Inputs and arithmetic
+
+- `data/rules/gb-2026-27.json` carries the six versioned 3A records. The four monetary/rate records match their 3B figure IDs, units and values. `data/evidence.json` identifies the Stage 3 Pass 3 release, ZIP and eight consulted member digests, including the P3-H technical handoff. Source IDs resolve to the dated publisher records and locators from `00_sources.csv`. All 39 members listed in the supplied ZIP manifest were checked on intake.
+- `data/fixtures/households.toml` contains the case facts and common assumptions. The case evidence comes from `3D_household_cases.csv`, `3D_additional_cases.csv` and the common assumptions in `3D_comparator.md`. The assignment supplies the exact calendar dates and the synthetic age of 30 for P2-C10. Each case requires explicit earnings and qualifying child birth years. An optional integer `nominal_weight` on a case has no role in award calculation or national estimation.
+- `config/scenarios/` specifies the ID, source, illustrative status, mode and applicable amount. P2-C10 extends an allowance to the eligible age group within the supported childless population. P2-C02 replaces the statutory allowance for the otherwise qualifying parent. Identity uses current law. The £500 sensitivity changes only the extension amount. Its scenario input digest distinguishes it from the £450 run.
+- `tests/fixtures/awards.csv` contains the narrow current-law and scenario checks from the named 3D case rows and the assignment's £500 sensitivity. Runtime inputs contain only the facts and rules used to calculate an award.
+
+One adult aged 25–65, eligible throughout, may have zero qualifying children or one qualifying child born in 2019. Calendar-month APs starting October 2026 through March 2027 are supported, within the evidence comparator's 2026/27 window. Earnings are non-negative assessed amounts expressed to the penny. The model assumes no limited capability for work, eligible housing, childcare cost, capital above the disregard, other assessed income, sanctions, deductions, specialist elements, transition, cap reduction, non-dependants, alternative routing or changes in timing. External benefits, tax and costs are held fixed. Unsupported factual inputs produce an error. The age and AP windows specify implementation coverage.
+
+A-029 anchors the monthly AP. A-002 supplies the single adult element. A-023 and A-005 govern the ordinary eligible child element. For these no-housing cases, child responsibility qualifies the parent for the A-018 work allowance under regulation 22. The main extension preserves that allowance. Multiply earnings above the applied allowance by the A-016 taper. The engine uses integer pence and a whole percent divided by 100, rounds the reduction once to the nearest penny with half pennies rounded up, then floors the award at zero. This rounding convention is explicit for fractional-penny sensitivity cases.
+
+Entitlement, claimant payable cash and DWP direct transfer coincide under the fixture assumptions. Values describe modelled case-period transfers. The national amount is JSON null with the reason “representative GB population inputs unavailable”.
+
+## Local review
+
+In `provenance.json`, select a trace by its result's case ID. Follow `household_source` for the case facts, `policy_source` for the scenario, and `rule_claim_ids` into `statutory.records`. Those records carry the mechanism, source IDs, locator and figure ID where applicable. The trace records the allowance basis and threshold, actual earnings offset, excess, reduction, maximum, award and transfer change. The fingerprint covers the runtime Python files, project metadata and Python pin. Separate digests identify the lock and every input.
+
+The tests check allowance boundaries, rounding, the award floor, input rejection, monotonicity, identity, scenario isolation in both orders, sensitivity to changes in earnings and configuration, bundle integrity and deterministic output. Independent assurance is pending. A reviewer can inspect the statutory mapping, rounding convention and adverse scenario using these local outputs.

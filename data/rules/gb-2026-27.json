@@ -1,0 +1,78 @@
+{
+  "vintage": "GB-UC-2026-27",
+  "jurisdiction": "GB",
+  "supported_ap_starts_from": "2026-10-01",
+  "supported_ap_starts_before": "2027-04-01",
+  "records": {
+    "A-002": {
+      "claim": "Single aged 25 or above",
+      "parent_id": "UC-01",
+      "source_ids": "RATES REG UP STD HLTH GUIDEK GUIDEH",
+      "source_locator": "UC rate table; reg 36 and applicable protections",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "424.90",
+      "units": "GBP per assessment period",
+      "figure_id": "FIG-A-002"
+    },
+    "A-005": {
+      "claim": "Ordinary child amount per eligible child",
+      "parent_id": "UC-01",
+      "source_ids": "RATES REG UP STD HLTH GUIDEK GUIDEH",
+      "source_locator": "UC rate table; reg 36 and applicable protections",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "303.94",
+      "units": "GBP per assessment period",
+      "figure_id": "FIG-A-005"
+    },
+    "A-016": {
+      "claim": "Earnings taper",
+      "parent_id": "WRK-01",
+      "source_ids": "REG RATES UP",
+      "source_locator": "reg 22",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "55",
+      "units": "percent",
+      "figure_id": "FIG-A-016"
+    },
+    "A-018": {
+      "claim": "Work allowance without housing amount",
+      "parent_id": "WRK-01",
+      "source_ids": "REG RATES UP",
+      "source_locator": "reg 22",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "710",
+      "units": "GBP/AP",
+      "figure_id": "FIG-A-018"
+    },
+    "A-023": {
+      "claim": "Child element available for each eligible child for APs beginning on or after 6 April 2026.",
+      "parent_id": "UC-01",
+      "source_ids": "KIDS GUIDEK REG",
+      "source_locator": "2026 c13 s1(4), reg 24",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": ""
+    },
+    "A-029": {
+      "claim": "Normal assessment is monthly, with first payment normally seven days after the first AP ends. Scottish claimants can choose twice-monthly payment after the first payment.",
+      "parent_id": "UC-02",
+      "source_ids": "REG PAY",
+      "source_locator": "reg 21; DWP How you are paid",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": ""
+    }
+  }
+}
