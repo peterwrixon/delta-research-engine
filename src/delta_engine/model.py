@@ -4,7 +4,37 @@ from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date
 
-FORMULA_VERSION = "gb-uc-case-period/1"
+FORMULA_VERSION = "gb-uc-case-period/2"
+
+
+def percent_of(pennies, percent):
+    """UC Regulations 2013 reg 6(1), nearest penny with half pennies rounded up."""
+    return (pennies * percent + 50) // 100
+
+
+@dataclass(frozen=True)
+class Childcare:
+    paid: int
+    eligible_attributable: int
+    paid_on: date
+    care_start: date
+    care_end: date
+    registered_provider: bool
+    work_related: bool
+    reported_in_time: bool
+
+    def validate(self, ap_start, ap_end):
+        if any(flag is not True for flag in
+               (self.registered_provider, self.work_related, self.reported_in_time)):
+            raise ValueError("childcare requires registered, work-related care reported in time")
+        if any(type(d) is not date for d in (self.paid_on, self.care_start, self.care_end)):
+            raise ValueError("childcare dates must be TOML local dates")
+        if not (ap_start <= self.paid_on <= ap_end and
+                ap_start <= self.care_start <= self.care_end <= ap_end):
+            raise ValueError("unsupported childcare timing: payment and all care must fall within the AP")
+        if (type(self.paid) is not int or type(self.eligible_attributable) is not int
+                or not 0 <= self.eligible_attributable <= self.paid):
+            raise ValueError("eligible attributable childcare must be between zero and paid expenditure")
 
 
 @dataclass(frozen=True)
@@ -18,14 +48,25 @@ class Household:
     ap_start: date
     ap_end: date
     earnings: int
+    childcare: Childcare | None = None
+    lcwra_group: str | None = None
+    qualifying_care_for: str | None = None
 
     def validate(self):
         if type(self.adults) is not int or self.adults != 1:
             raise ValueError("unsupported adults: requires one adult")
         if type(self.age) is not int or not 25 <= self.age <= 65:
             raise ValueError("unsupported age: requires age 25 to 65")
-        if self.limited_capability_for_work is not False or self.eligible_housing is not False:
-            raise ValueError("unsupported limited capability for work or eligible housing")
+        if self.eligible_housing is not False:
+            raise ValueError("unsupported eligible housing")
+        if type(self.limited_capability_for_work) is not bool:
+            raise ValueError("limited_capability_for_work must be boolean")
+        if self.lcwra_group not in (None, "none", "established_lower", "established_higher"):
+            raise ValueError("unsupported LCWRA group: requires an established payable group or none")
+        if self.limited_capability_for_work and self.lcwra_group is None:
+            raise ValueError("limited capability requires explicit established LCWRA status")
+        if self.lcwra_group in ("established_lower", "established_higher") and not self.limited_capability_for_work:
+            raise ValueError("a payable LCWRA group requires limited capability for work")
         if self.qualifying_child_birth_years not in ((), (2019,)) or any(
             type(year) is not int for year in self.qualifying_child_birth_years
         ):
@@ -37,6 +78,10 @@ class Household:
             raise ValueError("unsupported AP: requires one full calendar month")
         if type(self.earnings) is not int or self.earnings < 0:
             raise ValueError("earnings must be non-negative integer pence")
+        if self.childcare is not None:
+            if not self.qualifying_child_birth_years:
+                raise ValueError("childcare requires one qualifying child")
+            self.childcare.validate(self.ap_start, self.ap_end)
 
 
 @dataclass(frozen=True)
@@ -48,6 +93,11 @@ class Rules:
     child: int
     allowance: int
     taper_percent: int
+    childcare_percent: int
+    childcare_maximum: int
+    lcwra_lower: int
+    lcwra_higher: int
+    carer: int
 
     def applies(self, household):
         return (household.jurisdiction == self.jurisdiction
@@ -77,6 +127,11 @@ class Award:
     excess_earnings: int
     earnings_reduction: int
     entitlement: int
+    childcare_element: int
+    residual_childcare_cost: int
+    lcwra_element: int
+    carer_element: int
+    specialist_decision: str
 
     @property
     def claimant_payable_cash(self):
@@ -95,7 +150,7 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
     eligible = bool(household.qualifying_child_birth_years) or household.limited_capability_for_work
     if eligible:
         basis, allowance = "statutory", rules.allowance
-        if policy.mode == "replace_eligible":
+        if policy.mode == "replace_eligible" and household.qualifying_child_birth_years:
             basis, allowance = "adverse replacement", policy.amount
     elif policy.mode == "extend":
         # The supported population is single, aged 25+, with no housing element.
@@ -104,13 +159,33 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
         basis, allowance = "ineligible", 0
 
     child = rules.child * len(household.qualifying_child_birth_years)
-    maximum = rules.standard + child
+    childcare = household.childcare
+    reimbursement = 0
+    residual = 0
+    if childcare is not None:
+        reimbursement = min(percent_of(childcare.eligible_attributable, rules.childcare_percent),
+                            rules.childcare_maximum)
+        residual = childcare.paid - reimbursement
+    lcwra_rates = {"established_lower": rules.lcwra_lower, "established_higher": rules.lcwra_higher}
+    lcwra = carer = 0
+    decision = "none"
+    if household.lcwra_group in lcwra_rates:
+        lcwra = lcwra_rates[household.lcwra_group]
+        decision = "LCWRA only under regulation 29(4)" if household.qualifying_care_for else "LCWRA"
+    elif household.qualifying_care_for:
+        carer = rules.carer
+        decision = "carer"
+    maximum = rules.standard + child + reimbursement + lcwra + carer
     offset = min(household.earnings, allowance)
     excess = household.earnings - offset
-    # UC Regulations 2013, regs 22(1)(b) and 6(1): round the deduction half up.
-    reduction = (excess * rules.taper_percent + 50) // 100
-    return Award(rules.standard, child, maximum, basis, allowance, offset, excess,
-                 reduction, max(0, maximum - reduction))
+    reduction = percent_of(excess, rules.taper_percent)
+    return Award(
+        standard_element=rules.standard, child_element=child, maximum=maximum,
+        allowance_basis=basis, allowance=allowance, earnings_offset=offset,
+        excess_earnings=excess, earnings_reduction=reduction, entitlement=max(0, maximum - reduction),
+        childcare_element=reimbursement, residual_childcare_cost=residual,
+        lcwra_element=lcwra, carer_element=carer, specialist_decision=decision,
+    )
 
 
 def national_transfer():

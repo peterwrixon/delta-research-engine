@@ -1,6 +1,7 @@
 """Local checkout CLI. Write each result bundle as one directory."""
 
 import argparse
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ from .report import compare, comparison_report, csv_report
 
 
 def json_text(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, default=date.isoformat) + "\n"
 
 
 def digest(raw):
@@ -63,15 +64,21 @@ def run(case_path, scenario_path, output, root):
               "scenario": scenario["id"], "scenario_status": scenario["status"]}
     provenance = {
         "formula_version": FORMULA_VERSION,
-        "formula": "maximum = standard + qualifying child element; excess = max(0, earnings - allowance); "
+        "formula": "childcare = min(round_half_up(eligible attributable pence * childcare_percent / 100), "
+                   "one-child maximum); residual childcare cost = expenditure - childcare; "
+                   "maximum = standard + child + childcare + payable_lcwra + payable_carer; "
+                   "excess = max(0, earnings - allowance); "
                    "reduction = excess * taper_percent / 100, rounded to nearest penny, half up; "
                    "entitlement = max(0, maximum - reduction); claimant payable cash = DWP direct transfer = entitlement",
         "sha256_code_fingerprint": digest(json_text(code).encode()), "code_file_sha256": code,
         "input_sha256": {k: digest(v) for k, v in raw.items()}, "statutory": statutory,
         "evidence": evidence, "scenario": scenario,
-        "assumption_source": "3D_comparator.md, Common case assumptions; assignment sets synthetic ages and calendar APs",
+        "assumption_source": "3D_comparator.md, Common case assumptions; exact calendar dates are synthetic fixture choices",
         "common_assumptions": facts["common"], "traces": traces,
     }
+    effective_facts = {item["case_id"]: facts["common"] | item for item in facts["case"]}
+    for trace in traces:
+        trace["fixture_facts"] = effective_facts[trace["result"]["case_id"]]
     files = {"cases.csv": csv_report(rows).encode(), "comparison.md": comparison_report(rows).encode(),
              "provenance.json": json_text(provenance).encode(), "status.json": json_text(status).encode()}
     files["sha256.json"] = json_text({k: digest(v) for k, v in files.items()}).encode()

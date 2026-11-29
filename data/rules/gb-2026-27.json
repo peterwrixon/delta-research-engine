@@ -10,6 +10,11 @@
     ]
   },
   "jurisdiction": "GB",
+  "childcare_rounding": {
+    "source_id": "REG",
+    "source_locator": "Regulations 6(1) and 34(1)",
+    "rule": "Round the share of eligible attributable charges to the nearest penny, half up, then limit the reimbursement to the one-child maximum."
+  },
   "supported_ap_starts_from": "2026-10-01",
   "supported_ap_starts_before": "2027-04-01",
   "records": {
@@ -36,6 +41,71 @@
       "value": "303.94",
       "units": "GBP per assessment period",
       "figure_id": "FIG-A-005"
+    },
+    "A-009": {
+      "claim": "LCWRA, ordinary new lower rate",
+      "parent_id": "UC-01",
+      "source_ids": "RATES REG UP STD HLTH GUIDEK GUIDEH",
+      "source_locator": "UC rate table; reg 36 and applicable protections",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "217.26",
+      "units": "GBP per assessment period",
+      "meaning_and_limitation": "Maximum component where eligible. Verify age, history, disability or caring status for the case.",
+      "figure_id": "FIG-A-009"
+    },
+    "A-010": {
+      "claim": "LCWRA, protected/severe/terminal higher rate",
+      "parent_id": "UC-01",
+      "source_ids": "RATES REG UP STD HLTH GUIDEK GUIDEH",
+      "source_locator": "UC rate table; reg 36 and applicable protections",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "429.80",
+      "units": "GBP per assessment period",
+      "meaning_and_limitation": "Maximum component where eligible. Verify age, history, disability or caring status for the case.",
+      "figure_id": "FIG-A-010"
+    },
+    "A-011": {
+      "claim": "Carer element",
+      "parent_id": "UC-01",
+      "source_ids": "RATES REG UP STD HLTH GUIDEK GUIDEH",
+      "source_locator": "UC rate table; reg 36 and applicable protections",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "209.34",
+      "units": "GBP per assessment period",
+      "meaning_and_limitation": "Maximum component where eligible. Verify age, history, disability or caring status for the case.",
+      "figure_id": "FIG-A-011"
+    },
+    "A-013": {
+      "claim": "Childcare share of eligible costs",
+      "parent_id": "WRK-02",
+      "source_ids": "REG RATES UP",
+      "source_locator": "regs 31–35",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "85",
+      "units": "percent",
+      "meaning_and_limitation": "Childcare needs eligible attributable costs and work condition. Work allowance requires responsibility for a child or limited capability for work. Capital and non-dependant contributions have disregards/exceptions; apply relevant test only.",
+      "figure_id": "FIG-A-013"
+    },
+    "A-014": {
+      "claim": "Childcare maximum, one child",
+      "parent_id": "WRK-02",
+      "source_ids": "REG RATES UP",
+      "source_locator": "reg 36",
+      "period": "2026/27",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "1071.09",
+      "units": "GBP/AP",
+      "meaning_and_limitation": "Childcare needs eligible attributable costs and work condition. Work allowance requires responsibility for a child or limited capability for work. Capital and non-dependant contributions have disregards/exceptions; apply relevant test only.",
+      "figure_id": "FIG-A-014"
     },
     "A-016": {
       "claim": "Earnings taper",
@@ -71,6 +141,44 @@
       "verified_on": "2026-11-23",
       "value": "",
       "units": ""
+    },
+    "A-024": {
+      "claim": "LCWRA requires an assessment or qualifying route. Timing, pre-2026 status, severe-conditions criteria and terminal illness affect payment.",
+      "parent_id": "UC-01",
+      "source_ids": "HLTH GUIDEH REG",
+      "source_locator": "Act ss2–4 and Sch 1, regs 27–28, 40A",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": "",
+      "meaning_and_limitation": "A diagnosis alone cannot assign an element. Establish the relevant waiting period and exceptions."
+    },
+    "A-025": {
+      "claim": "LCWRA and carer additions for the same person cannot ordinarily be stacked. In a couple, entitlement can attach to different people.",
+      "parent_id": "UC-01",
+      "source_ids": "REG",
+      "source_locator": "reg 29(2)–(6)",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": "",
+      "meaning_and_limitation": "Record person cared for, qualifying care, overlap and both partners’ status. External Carer’s Allowance is a separate receipt with UC income treatment.",
+      "same_person_locator": "Universal Credit Regulations 2013, regulation 29(4)",
+      "same_person_url": "https://www.legislation.gov.uk/uksi/2013/376/regulation/29"
+    },
+    "A-026": {
+      "claim": "Count specified unearned income against UC, including Carer’s Allowance where payable. Model child benefit and disability payments on a separate ledger.",
+      "parent_id": "UC-01",
+      "source_ids": "REG CA GUIDEK",
+      "source_locator": "reg 66 list, reg 80 for cap, Carer’s Allowance effect on other benefits",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": "",
+      "meaning_and_limitation": "Check Scottish devolved equivalents, benefit cap, disability passporting and household receipts before comparing disposable income."
     },
     "A-029": {
       "claim": "Normal assessment is monthly, with first payment normally seven days after the first AP ends. Scottish claimants can choose twice-monthly payment after the first payment.",

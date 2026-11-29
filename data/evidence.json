@@ -92,6 +92,14 @@
       "section_or_table": "Assessment period and payment frequency including Scotland",
       "vintage": "Guidance checked 23 November 2026",
       "last_checked": "2026-11-23"
+    },
+    "CA": {
+      "organisation": "DWP",
+      "title": "Carer's Allowance: Effect on other benefits - GOV.UK",
+      "url": "https://www.gov.uk/carers-allowance/effect-on-other-benefits",
+      "section_or_table": "Carer’s Allowance effect on UC",
+      "vintage": "Guidance checked 23 November 2026",
+      "last_checked": "2026-11-23"
     }
   },
   "scenario_context": {

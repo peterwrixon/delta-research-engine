@@ -10,6 +10,7 @@ import sys
 import pytest
 
 from delta_engine.cli import main
+from delta_engine.model import FORMULA_VERSION
 
 CASES = Path("data/fixtures/households.toml")
 SCENARIOS = Path("config/scenarios")
@@ -138,7 +139,7 @@ def test_installed_cli_rejects_a_different_checkout(tmp_path):
     for filename in ("pyproject.toml", ".python-version", "uv.lock"):
         shutil.copyfile(filename, other / filename)
     model = other / "src/delta_engine/model.py"
-    model.write_text(model.read_text().replace("gb-uc-case-period/1", "checkout-b"))
+    model.write_text(model.read_text().replace(FORMULA_VERSION, "checkout-b"))
     output = other / "outputs" / "bundle"
     cli_from_a = Path(sys.executable).with_name("delta-engine")
     result = subprocess.run([cli_from_a, *args(output, EXTENSION)], cwd=other,

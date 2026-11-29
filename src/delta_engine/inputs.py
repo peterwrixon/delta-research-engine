@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 import re
 
-from .model import Household, Policy, Rules
+from .model import Childcare, Household, Policy, Rules
 
 
 def fields(record, required, optional=()):
@@ -35,6 +35,10 @@ HOUSEHOLD_SOURCES = frozenset((
     "3D_household_cases.csv#C01",
     "3D_household_cases.csv#C02a",
     "3D_household_cases.csv#C02b",
+    "3D_household_cases.csv#C03",
+    "3D_household_cases.csv#C04a",
+    "3D_household_cases.csv#C04b",
+    "3D_household_cases.csv#C04c",
     "3D_additional_cases.csv#P2-C10",
 ))
 SCENARIO_SOURCES = frozenset((
@@ -59,19 +63,44 @@ class Case:
 
 
 FALSE_ASSUMPTIONS = (
-    "childcare_cost", "capital_above_disregard", "other_assessed_income", "sanction", "deductions",
-    "specialist_elements", "transition", "cap_reduction", "alternative_routing",
+    "capital_above_disregard", "other_assessed_income", "sanction", "deductions",
+    "transition", "cap_reduction", "alternative_routing",
     "timing_changes", "non_dependants",
 )
 COMMON_FIELDS = ("jurisdiction", "adults", "limited_capability_for_work", "eligible_housing",
-                 "eligible_throughout", *FALSE_ASSUMPTIONS)
+                 "eligible_throughout", "childcare_cost", "specialist_elements", *FALSE_ASSUMPTIONS)
 CASE_FIELDS = ("case_id", "unit_id", "source", "age", "qualifying_child_birth_years",
                "ap_start", "ap_end", "assessed_earnings_gbp")
 
 
+def read_childcare(data):
+    if data is False:
+        return None
+    fields(data, ("paid_gbp", "eligible_attributable_gbp", "paid_on", "care_start", "care_end",
+                  "registered_provider", "work_related", "reported_in_time"))
+    return Childcare(pence(data["paid_gbp"]), pence(data["eligible_attributable_gbp"]),
+                     data["paid_on"], data["care_start"], data["care_end"],
+                     data["registered_provider"], data["work_related"], data["reported_in_time"])
+
+
+def read_specialist(data):
+    if data is False:
+        return None, None
+    fields(data, ("lcwra_group", "qualifying_care"), ("cared_for_id",))
+    care = data["qualifying_care"]
+    if type(care) is not bool or care != ("cared_for_id" in data):
+        raise ValueError("qualifying_care must be boolean and qualifying care requires a cared_for_id")
+    recipient = label(data["cared_for_id"], "cared_for_id") if care else None
+    return label(data["lcwra_group"], "lcwra_group"), recipient
+
+
 def read_case(item, common):
-    fields(item, CASE_FIELDS, (*COMMON_FIELDS, "nominal_weight"))
+    fields(item, CASE_FIELDS, (*COMMON_FIELDS, "nominal_weight", "external_carers_allowance_received"))
     facts = common | item
+    if facts["specialist_elements"] is not False and "external_carers_allowance_received" not in facts:
+        raise ValueError("specialist cases require explicit external_carers_allowance_received")
+    if facts.get("external_carers_allowance_received", False) is not False:
+        raise ValueError("external Carer's Allowance receipt is unsupported (A-026, regulation 66)")
     for key in FALSE_ASSUMPTIONS:
         if facts[key] is not False:
             raise ValueError(f"unsupported {key}: requires false")
@@ -82,12 +111,14 @@ def read_case(item, common):
     years = facts["qualifying_child_birth_years"]
     if not isinstance(years, list):
         raise ValueError("qualifying_child_birth_years must be an array")
+    group, recipient = read_specialist(facts["specialist_elements"])
     household = Household(
         jurisdiction=label(facts["jurisdiction"], "jurisdiction"), adults=facts["adults"],
         age=facts["age"], qualifying_child_birth_years=tuple(years),
         limited_capability_for_work=facts["limited_capability_for_work"],
         eligible_housing=facts["eligible_housing"], ap_start=facts["ap_start"], ap_end=facts["ap_end"],
         earnings=pence(facts["assessed_earnings_gbp"]),
+        childcare=read_childcare(facts["childcare_cost"]), lcwra_group=group, qualifying_care_for=recipient,
     )
     household.validate()
     return Case(label(item["case_id"], "case_id"), label(item["unit_id"], "unit_id"),
@@ -96,7 +127,7 @@ def read_case(item, common):
 
 def read_cases(data):
     fields(data, ("common", "case"))
-    fields(data["common"], COMMON_FIELDS)
+    fields(data["common"], COMMON_FIELDS, ("external_carers_allowance_received",))
     if not isinstance(data["case"], list) or not data["case"]:
         raise ValueError("expected at least one case table")
     cases = []
@@ -128,17 +159,26 @@ def read_policy(data):
 
 def read_rules(data):
     records = data["records"]
-    fields(records, ("A-002", "A-005", "A-016", "A-018", "A-023", "A-029"))
-    units = {"A-002": "GBP per assessment period", "A-005": "GBP per assessment period",
-             "A-018": "GBP/AP", "A-016": "percent"}
+    units = dict.fromkeys(("A-002", "A-005", "A-009", "A-010", "A-011"), "GBP per assessment period")
+    units.update({"A-013": "percent", "A-014": "GBP/AP", "A-016": "percent", "A-018": "GBP/AP"})
+    fields(records, (*units, "A-023", "A-024", "A-025", "A-026", "A-029"))
     for key, unit in units.items():
         r = records[key]
         if (r["units"], r["geography"], r["period"]) != (unit, data["jurisdiction"], "2026/27"):
             raise ValueError(f"inconsistent unit or vintage for {key}")
-    taper = records["A-016"]["value"]
-    if not isinstance(taper, str) or not taper.isdecimal() or not 0 <= int(taper) <= 100:
-        raise ValueError("A-016 must be a whole percentage from 0 to 100")
+
+    def percent(key):
+        value = records[key]["value"]
+        if not isinstance(value, str) or not value.isdecimal() or not 0 <= int(value) <= 100:
+            raise ValueError(f"{key} must be a whole percentage from 0 to 100")
+        return int(value)
+
+    def money(key):
+        return pence(records[key]["value"])
+
     return Rules(data["jurisdiction"], date.fromisoformat(data["supported_ap_starts_from"]),
                  date.fromisoformat(data["supported_ap_starts_before"]),
-                 pence(records["A-002"]["value"]), pence(records["A-005"]["value"]),
-                 pence(records["A-018"]["value"]), int(taper))
+                 standard=money("A-002"), child=money("A-005"), allowance=money("A-018"),
+                 taper_percent=percent("A-016"), childcare_percent=percent("A-013"),
+                 childcare_maximum=money("A-014"), lcwra_lower=money("A-009"),
+                 lcwra_higher=money("A-010"), carer=money("A-011"))

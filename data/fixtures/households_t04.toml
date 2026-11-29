@@ -1,0 +1,85 @@
+# Shared by each unit in every modelled assessment period.
+[common]
+jurisdiction = "GB"
+adults = 1
+eligible_throughout = true
+limited_capability_for_work = false
+eligible_housing = false
+childcare_cost = false
+capital_above_disregard = false
+other_assessed_income = false
+sanction = false
+deductions = false
+specialist_elements = false
+transition = false
+cap_reduction = false
+alternative_routing = false
+timing_changes = false
+non_dependants = false
+external_carers_allowance_received = false
+
+[[case]]
+case_id = "C03"
+unit_id = "parent-childcare-01"
+source = "3D_household_cases.csv#C03"
+age = 30
+qualifying_child_birth_years = [2019]
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "900.00"
+
+[case.childcare_cost]
+paid_gbp = "400.00"
+eligible_attributable_gbp = "400.00"
+paid_on = 2026-10-30
+care_start = 2026-10-01
+care_end = 2026-10-30
+registered_provider = true
+work_related = true
+reported_in_time = true
+
+[[case]]
+case_id = "C04a"
+unit_id = "health-lower-01"
+source = "3D_household_cases.csv#C04a"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+limited_capability_for_work = true
+
+[case.specialist_elements]
+lcwra_group = "established_lower"
+qualifying_care = false
+
+[[case]]
+case_id = "C04b"
+unit_id = "health-higher-01"
+source = "3D_household_cases.csv#C04b"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+limited_capability_for_work = true
+
+[case.specialist_elements]
+lcwra_group = "established_higher"
+qualifying_care = false
+
+[[case]]
+case_id = "C04c"
+unit_id = "carer-01"
+source = "3D_household_cases.csv#C04c"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+limited_capability_for_work = false
+
+[case.specialist_elements]
+lcwra_group = "none"
+qualifying_care = true
+cared_for_id = "care-recipient-01"
