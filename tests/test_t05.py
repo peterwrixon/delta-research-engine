@@ -166,8 +166,9 @@ def test_private_ceiling_sensitivity(tmp_path, amount, entitlement, shortfall):
 def test_managed_payment_reconciles_ledger(tmp_path):
     out = tmp_path / "managed"
     r = run_cli(out, SCENARIOS / "managed_housing_payment.toml")["C05p"]
-    assert (r["scenario_claimant_payable_cash_gbp"], r["scenario_landlord_payment_gbp"],
-            r["scenario_rent_due_from_claimant_gbp"]) == ("424.90", "750.00", "100.00")
+    assert (r["scenario_payable_uc_without_childcare_gbp"], r["scenario_claimant_payable_cash_gbp"],
+            r["scenario_landlord_payment_gbp"]) == ("1174.90", "424.90", "750.00")
+    assert r["scenario_rent_due_from_claimant_gbp"] == "100.00"
     assert r["current_dwp_direct_transfer_gbp"] == r["scenario_dwp_direct_transfer_gbp"] == "1174.90"
     assert r["current_resources_after_rent_gbp"] == r["scenario_resources_after_rent_gbp"] == "324.90"
     with (out / "component_ledger.csv").open() as f:

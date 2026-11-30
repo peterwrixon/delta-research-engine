@@ -45,8 +45,8 @@ def compare(cases, rules, vintage, policy, scenario):
         for side, award, side_policy in (("current", current, Policy()), ("scenario", alternative, policy)):
             row.update({f"{side}_{k}": v for k, v in award_columns(award).items()})
             without = calculate(replace(h, childcare=None), rules, side_policy) if h.childcare else award
-            increase = award.claimant_payable_cash - without.claimant_payable_cash
-            row[f"{side}_payable_uc_without_childcare_gbp"] = gbp(without.claimant_payable_cash)
+            increase = award.dwp_direct_transfer - without.dwp_direct_transfer
+            row[f"{side}_payable_uc_without_childcare_gbp"] = gbp(without.dwp_direct_transfer)
             row[f"{side}_payable_uc_increase_from_childcare_gbp"] = gbp(increase)
             row[f"{side}_childcare_bill_less_payable_uc_increase_gbp"] = gbp(bill - increase)
             if includes_rent:
@@ -162,7 +162,7 @@ def comparison_report(rows):
             for side, policy_label in (("current", "Current law"), ("scenario", r["scenario"])):
                 lines.append(f"| {r['case_id']} | {policy_label} | {r['assessed_earnings_gbp']} | {r['childcare_paid_gbp']} | "
                              f"{r[side + '_payable_uc_without_childcare_gbp']} | "
-                             f"{r[side + '_claimant_payable_cash_gbp']} | "
+                             f"{r[side + '_dwp_direct_transfer_gbp']} | "
                              f"{r[side + '_payable_uc_increase_from_childcare_gbp']} | "
                              f"{r[side + '_childcare_bill_less_payable_uc_increase_gbp']} |")
     if "tenure" in rows[0]:
