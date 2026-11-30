@@ -1,0 +1,5 @@
+# Preserve imported witnesses and comparator CSVs byte for byte.
+legacy/L01/pinned/** -text -diff
+legacy/L01/upload/** -text -diff
+legacy/L01/batch4/** -text -diff
+checkpoint/controls/*.csv -text -diff

@@ -1,6 +1,6 @@
 # DELTA GB Universal Credit case-period comparator
 
-A local implementation of T01–T06. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
+A local implementation of T01–T06 with the T07 reviewer checkpoint. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
 
 ## Reproduce from the checkout root
 
@@ -155,3 +155,38 @@ Implementation closed on 29 November 2026 at commit `08b13ba`. All 43 tests pass
 In `provenance.json`, select a trace by its result's case ID. Follow `household_source` for the case facts, `policy_source` for the scenario, and `rule_claim_ids` into `statutory.records`. Those records carry the mechanism, source IDs, locator and figure ID where applicable. The trace records the allowance basis and threshold, actual earnings offset, excess, reduction, maximum, award and transfer change. The readers validate household and scenario source locators against the authorised Stage 3 extract index in `inputs.py`. The CLI checks that the installed package resolves to the selected checkout before fingerprinting its runtime Python files, project metadata and Python pin. Separate digests identify the lock and every input.
 
 The tests check allowance boundaries, rounding, the award floor, input rejection, monotonicity, identity, scenario isolation in both orders, sensitivity to changes in earnings and configuration, bundle integrity and deterministic output. Independent assurance is pending. A reviewer can inspect the statutory mapping, rounding convention and adverse scenario using these local outputs.
+
+## T07 household and evidence checkpoint
+
+From the private checkout root, set up the locked modern engine and an isolated historical interpreter. The original entry points, four pinned paths and Stage 0 witnesses live under `legacy/L01`. They run in a temporary working directory using CPython 3.12.14, NumPy 2.3.5 and pandas 2.2.3. The modern engine uses CPython 3.12.16. Dependency installation and retrieval of the two dated public files are one-time setup steps.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+mkdir -p outputs/t07-inputs
+uv venv --python 3.12.14 outputs/t07-inputs/legacy-venv
+uv pip sync --python outputs/t07-inputs/legacy-venv/bin/python legacy/L01/requirements.lock
+curl -fLsS https://assets.publishing.service.gov.uk/media/69dcdc8c6b695d635c34dcc4/outturn-and-forecast-tables-spring-forecast-2026.xlsx -o outputs/t07-inputs/spring-2026.xlsx
+curl -fLsS https://www.legislation.gov.uk/uksi/2013/376/2026-11-23/data.xml -o outputs/t07-inputs/reg-2026-11-23.xml
+```
+
+**Reviewer command.** Supply a new output directory for each invocation. The default private inputs are the supplied Pass 3 evidence ZIP and T07 Stage 0/Stage 4A source ZIP in Downloads. Use `--evidence PATH` and `--sources PATH` to select copies elsewhere. Existing public source files or an existing isolated runtime can be selected with `--workbook`, `--regulation` and `--legacy-python`. The checkpoint runs locally after setup.
+
+```sh
+uv run --locked python -m checkpoint --output outputs/t07-review
+```
+
+The command checks ancestry against `fc8b07a5165f2c40db7ed25cc8e3fece4a096b11`, generates 13 installed CLI comparisons, then reads the expected-answer controls. Ten original case IDs join to their specified unit and AP, including both periods for the same parent. Six money fields are checked against both Pass 1 and the reviewer CSV. C06 uses the preferred Hub scenario. The other nine rows use identity. `payment-reconciliation.json` identifies UC by destination, Hub cash, rent relief, reimbursement and participant costs. `additional-cases.json` links each implemented observation and outstanding question to its source case and downstream task. The four independent calculations use decimal arithmetic outside the engine.
+
+The figure check authenticates the original 98-row Pass 2 member against its manifest, then joins by ID to all 138 Pass 3 figures and the P3-H dispositions. Reports retain 40 newer figures and 12 historical claim dispositions separately. The inherited audit distinguishes locally recalculated formulas, dated legal amounts, workbook cells, and figures compared with a supplied source transcription or published estimate. The last group uses the supplied row audit as evidence. It does not constitute a new review of the underlying studies. The workbook result retains both the raw Excel cell text and its binary64 value. The historical replay saves untouched stdout and stderr separately for each variant. Elapsed times in historical unittest stderr can vary.
+
+`status.json` records the commit, runtime, input fingerprints and review status. `numeric-failures.json`, `vintage-differences.json`, `validation-errors.json` and `unresolved-inputs.json` identify different reasons a check needs attention. Exit 0 is a completed local checkpoint, 1 is a failed check and 2 indicates outstanding evidence or vintage reconciliation. `unavailable-national-inputs.json` preserves the withheld national amount and reason. External analytical assurance, policy decisions and publication approval retain their existing statuses.
+
+**Regression and repeatability checks.** The tests include a one-penny change to a reviewer control, a missing inherited figure, a changed historical byte and swapped parent periods. Comparing the manifests checks every deterministic file in both review directories. The three raw historical stderr streams are retained separately.
+
+```sh
+uv run --locked pytest -q tests/test_t07.py
+uv run --locked pytest -q
+uv run --locked python -m checkpoint --output outputs/t07-repeat
+cmp outputs/t07-review/deterministic-files.json outputs/t07-repeat/deterministic-files.json
+```

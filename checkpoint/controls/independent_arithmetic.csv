@@ -1,0 +1,5 @@
+case_id,run,field,calculation,reviewer_result_gbp,engine_result_gbp
+P2-C10,first-run,delta_entitlement_gbp,0.55 × (500 − 50),247.50,247.50
+C02a,identity,current_payable_uc_gbp,424.90 + 303.94 − 0.55 × (900 − 710),624.34,624.34
+C02a,adverse,scenario_payable_uc_gbp,424.90 + 303.94 − 0.55 × (900 − 450),481.34,481.34
+P2-C07,t06-earnings,delta_household_resources_gbp,60 − 0.55 × 60,27.00,27.00

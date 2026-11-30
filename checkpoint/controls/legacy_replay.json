@@ -1,0 +1,59 @@
+{
+  "origin": "https://github.com/peterwrixon/DELTA_UC_Welfare_Modelling",
+  "commit": "0ac2122ac4fc330d7cad1eb863d1cc6eef9ee9a4",
+  "checked": "2026-11-30",
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3",
+  "pinned_files": [
+    {
+      "path": "uc_epc_welfare_model.py",
+      "git_blob": "433aee0667ebfeb3e7d01e8a8a85b8f5cfed08a9",
+      "sha256": "0daa05ca9cfa9581609434f65325bdd5f45cef0946425de5b63c2222f410c26b"
+    },
+    {
+      "path": "README.md",
+      "git_blob": "9fa3c66b15a622155d8118553d905b8156c625d2",
+      "sha256": "16879e2d338f9b462d1246c0b664b7edb318b74b15ebce9864d304c2f6bd6924"
+    },
+    {
+      "path": "outputs/uc_welfare_engine_outputs.md",
+      "git_blob": "8ea619baaa0e6d8158b1ed554d981f3ba2f2949f",
+      "sha256": "7b5e4998354c1e8d944ddda5a1c20d5f3a3fd91f1ac5bc3e98268abfeb420e0a"
+    },
+    {
+      "path": "gemini/00_Master_Mechanics_and_Scoring_Blueprint.md",
+      "git_blob": "05f344ef174fcdde9ede7bc131866f3f9feed268",
+      "sha256": "eec0fda8b278adfb5e45507bc55caf09753c468771b82020e4b75a27776fff4f"
+    }
+  ],
+  "replays": [
+    {
+      "witness": "pinned",
+      "source_sha256": "0daa05ca9cfa9581609434f65325bdd5f45cef0946425de5b63c2222f410c26b",
+      "generated_stdout_sha256": "7b5e4998354c1e8d944ddda5a1c20d5f3a3fd91f1ac5bc3e98268abfeb420e0a",
+      "stdout_bytes": 10569,
+      "comparison": "pinned committed output",
+      "match": true
+    },
+    {
+      "witness": "upload",
+      "source_sha256": "4d94d60b491ac4577b0092b9dce7fcb0ef95b3c5812053f681eab34410460811",
+      "generated_stdout_sha256": "9f800d8d74f853e49121c6a005943b1898eeb26280018f551ac643bcda34be80",
+      "stdout_bytes": 9458,
+      "comparison": "Stage 0 regenerated stdout",
+      "match": true
+    },
+    {
+      "witness": "batch4",
+      "source_sha256": "28ccce28447bcc5eca1431ba267503221ffb0effd79a3c82dbb79986d6241d75",
+      "generated_stdout_sha256": "12c1efcc6a1ddc80a279507aa039127316fab6dbc666031c423011857c1a9e3b",
+      "stdout_bytes": 8853,
+      "comparison": "Stage 0 regenerated stdout",
+      "match": true
+    }
+  ],
+  "upload_saved_markdown_sha256": "688f91d168052c1d9600735518ffb1a6449de9deed4b6f628166023c8d054b1c",
+  "upload_note": "The original upload differs bytewise from regenerated stdout. Both fingerprints are preserved.",
+  "private_repository_replay_job": "unverified"
+}
