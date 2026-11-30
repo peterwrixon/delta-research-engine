@@ -28,7 +28,10 @@
       "verified_on": "2026-11-23",
       "value": "424.90",
       "units": "GBP per assessment period",
-      "figure_id": "FIG-A-002"
+      "figure_id": "FIG-A-002",
+      "classification": "statutory",
+      "disposition": "retain",
+      "meaning_and_limitation": "Maximum component where eligible. Verify age, history, disability or caring status for the case."
     },
     "A-005": {
       "claim": "Ordinary child amount per eligible child",
@@ -190,6 +193,49 @@
       "verified_on": "2026-11-23",
       "value": "",
       "units": ""
+    },
+    "A-034": {
+      "claim": "For ordinary private renters the housing calculation is limited by eligible liability and the applicable monthly LHA for area and size, including shared-rate rules and exemptions.",
+      "parent_id": "HOU-01",
+      "source_ids": "REG RENT LHA",
+      "source_locator": "regs 25–26; Sch 4 private renters and size criteria",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": "",
+      "classification": "rule/guidance",
+      "disposition": "qualify",
+      "meaning_and_limitation": "BRMA differs from council boundaries. Use the published monthly rate. Under-35 shared rate has specific exceptions."
+    },
+    "A-035": {
+      "claim": "Under-occupation ordinarily reduces eligible social rent by 14% for one spare bedroom or 25% for two or more.",
+      "parent_id": "HOU-02",
+      "source_ids": "REG SOC DHP",
+      "source_locator": "Sch 4, social renters; Scottish housing support page",
+      "period": "Operative baseline checked 23 November 2026",
+      "geography": "GB",
+      "verified_on": "2026-11-23",
+      "value": "",
+      "units": "",
+      "classification": "rule/guidance",
+      "disposition": "qualify",
+      "meaning_and_limitation": "Calculate the underlying UC reduction first, then discretionary or devolved mitigation separately. Obtain actual receipt; national mitigation policy alone does not establish a household receipt.",
+      "one_spare_bedroom_percent": "14"
     }
+  },
+  "monthly_lha": {
+    "source_id": "LHAE",
+    "member_locator": "00_sources.csv#LHAE",
+    "source_locator": "England monthly LHA, Ashford BRMA, one-bedroom column",
+    "csv_row": "Ashford",
+    "csv_column": "1 Bed 2026 to 2027",
+    "bedrooms": 1,
+    "geography": "England",
+    "period": "2026/27",
+    "units": "GBP per month",
+    "value": "750.00",
+    "status": "observed published monthly rate",
+    "preview_url": "https://www.gov.uk/csv-preview/69d654a2e1430e837a86f64a/england-rates-2026-to-2027.csv"
   }
 }

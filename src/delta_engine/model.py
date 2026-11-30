@@ -3,8 +3,11 @@
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date
+from typing import Literal
 
-FORMULA_VERSION = "gb-uc-case-period/2"
+from .housing import Housing, HousingAmounts, HousingRules, housing_amounts
+
+FORMULA_VERSION = "gb-uc-case-period/3"
 
 
 def percent_of(pennies, percent):
@@ -44,7 +47,7 @@ class Household:
     age: int
     qualifying_child_birth_years: tuple[int, ...]
     limited_capability_for_work: bool
-    eligible_housing: bool
+    eligible_housing: Housing | Literal[False]
     ap_start: date
     ap_end: date
     earnings: int
@@ -58,7 +61,15 @@ class Household:
         if type(self.age) is not int or not 25 <= self.age <= 65:
             raise ValueError("unsupported age: requires age 25 to 65")
         if self.eligible_housing is not False:
-            raise ValueError("unsupported eligible housing")
+            if not isinstance(self.eligible_housing, Housing):
+                raise ValueError("eligible housing requires rental facts")
+            self.eligible_housing.validate()
+            if self.qualifying_child_birth_years or self.limited_capability_for_work:
+                raise ValueError("housing with a statutory work allowance (A-017) is outside T05")
+            if self.earnings or self.qualifying_care_for or self.childcare:
+                raise ValueError("T05 housing requires zero earnings and no caring or childcare")
+            if self.eligible_housing.tenure == "private" and self.age < 35:
+                raise ValueError("private renters under 35 are outside the supported bedroom category")
         if type(self.limited_capability_for_work) is not bool:
             raise ValueError("limited_capability_for_work must be boolean")
         if self.lcwra_group not in (None, "none", "established_lower", "established_higher"):
@@ -98,6 +109,7 @@ class Rules:
     lcwra_lower: int
     lcwra_higher: int
     carer: int
+    housing: HousingRules
 
     def applies(self, household):
         return (household.jurisdiction == self.jurisdiction
@@ -110,10 +122,12 @@ class Policy:
     amount: int = 0
 
     def __post_init__(self):
-        if self.mode not in ("identity", "extend", "replace_eligible"):
+        priced = ("extend", "replace_eligible", "private_ceiling")
+        if self.mode not in (*priced, "identity", "remove_size_reduction",
+                             "remove_size_reduction_end_relief", "managed_private_housing"):
             raise ValueError(f"unknown scenario mode {self.mode!r}")
-        if type(self.amount) is not int or self.amount < 0 or (self.mode == "identity" and self.amount):
-            raise ValueError("invalid scenario allowance")
+        if type(self.amount) is not int or self.amount < 0 or (self.mode not in priced and self.amount):
+            raise ValueError("invalid scenario amount")
 
 
 @dataclass(frozen=True)
@@ -132,14 +146,15 @@ class Award:
     lcwra_element: int
     carer_element: int
     specialist_decision: str
+    housing: HousingAmounts
 
     @property
     def claimant_payable_cash(self):
-        return self.entitlement
+        return self.entitlement - self.housing.landlord_payment
 
     @property
     def dwp_direct_transfer(self):
-        return self.claimant_payable_cash
+        return self.claimant_payable_cash + self.housing.landlord_payment
 
 
 def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> Award:
@@ -152,8 +167,7 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
         basis, allowance = "statutory", rules.allowance
         if policy.mode == "replace_eligible" and household.qualifying_child_birth_years:
             basis, allowance = "adverse replacement", policy.amount
-    elif policy.mode == "extend":
-        # The supported population is single, aged 25+, with no housing element.
+    elif policy.mode == "extend" and not household.eligible_housing:
         basis, allowance = "illustrative extension", policy.amount
     else:
         basis, allowance = "ineligible", 0
@@ -175,7 +189,10 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
     elif household.qualifying_care_for:
         carer = rules.carer
         decision = "carer"
-    maximum = rules.standard + child + reimbursement + lcwra + carer
+    housing = HousingAmounts(0, 0, None, 0, 0)
+    if household.eligible_housing:
+        housing = housing_amounts(household.eligible_housing, rules.housing, policy.mode, policy.amount)
+    maximum = rules.standard + child + reimbursement + lcwra + carer + housing.element
     offset = min(household.earnings, allowance)
     excess = household.earnings - offset
     reduction = percent_of(excess, rules.taper_percent)
@@ -184,7 +201,7 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
         allowance_basis=basis, allowance=allowance, earnings_offset=offset,
         excess_earnings=excess, earnings_reduction=reduction, entitlement=max(0, maximum - reduction),
         childcare_element=reimbursement, residual_childcare_cost=residual,
-        lcwra_element=lcwra, carer_element=carer, specialist_decision=decision,
+        lcwra_element=lcwra, carer_element=carer, specialist_decision=decision, housing=housing,
     )
 
 

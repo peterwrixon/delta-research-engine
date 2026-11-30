@@ -100,6 +100,56 @@
       "section_or_table": "Carer’s Allowance effect on UC",
       "vintage": "Guidance checked 23 November 2026",
       "last_checked": "2026-11-23"
+    },
+    "LHA": {
+      "organisation": "DWP",
+      "title": "Universal Credit Local Housing Allowance rates: 2026 to 2027 - GOV.UK",
+      "url": "https://www.gov.uk/government/publications/universal-credit-local-housing-allowance-rates-2026-to-2027",
+      "section_or_table": "Monthly LHA CSVs for each nation and BRMA",
+      "vintage": "April 2026–March 2027",
+      "last_checked": "2026-11-23",
+      "geography": "GB",
+      "publication_date": "2026-01-30"
+    },
+    "RENT": {
+      "organisation": "DWP",
+      "title": "Housing costs and Universal Credit: Renting from a private landlord - GOV.UK",
+      "url": "https://www.gov.uk/housing-and-universal-credit/renting-from-private-landlord",
+      "section_or_table": "Private renting, size entitlement and SAR exceptions",
+      "vintage": "Guidance checked 23 November 2026",
+      "last_checked": "2026-11-23",
+      "geography": "GB comparator",
+      "publication_date": "2017-09-22"
+    },
+    "SOC": {
+      "organisation": "DWP",
+      "title": "Housing costs and Universal Credit: Renting from the local authority or housing association - GOV.UK",
+      "url": "https://www.gov.uk/housing-and-universal-credit/renting-from-local-authority-or-housing-association",
+      "section_or_table": "Social rent and spare bedrooms",
+      "vintage": "Guidance checked 23 November 2026",
+      "last_checked": "2026-11-23",
+      "geography": "GB comparator",
+      "publication_date": "2017-09-22"
+    },
+    "DHP": {
+      "organisation": "Scottish Government",
+      "title": "Housing cost support",
+      "url": "https://www.gov.scot/policies/social-security/support-with-housing-costs/",
+      "section_or_table": "Housing cost support and bedroom tax mitigation",
+      "vintage": "Policy checked 23 November 2026",
+      "last_checked": "2026-11-23",
+      "geography": "Scotland",
+      "publication_date": "See named issue/vintage where dated"
+    },
+    "LHAE": {
+      "organisation": "DWP",
+      "title": "England monthly LHA, Ashford BRMA, one-bedroom column",
+      "url": "https://assets.publishing.service.gov.uk/media/69d654a2e1430e837a86f64a/england-rates-2026-to-2027.csv",
+      "section_or_table": "England monthly LHA, Ashford BRMA, one-bedroom column",
+      "vintage": "2026/27",
+      "last_checked": "2026-11-23",
+      "geography": "England",
+      "publication_date": "See named issue/vintage where dated"
     }
   },
   "scenario_context": {

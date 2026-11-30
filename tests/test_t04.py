@@ -147,6 +147,7 @@ def test_cli_transmits_changed_facts_to_outputs_and_traces(tmp_path):
 @pytest.mark.parametrize("earnings,current,adverse", [
     ("900.00", ("624.34", "964.34", "340.00", "60.00"), ("481.34", "821.34", "340.00", "60.00")),
     ("2400.00", ("0.00", "139.34", "139.34", "260.66"), ("0.00", "0.00", "0.00", "400.00")),
+    ("2500.00", ("0.00", "84.34", "84.34", "315.66"), ("0.00", "0.00", "0.00", "400.00")),
 ])
 def test_childcare_affordability_from_payable_uc(tmp_path, earnings, current, adverse):
     fixture = tmp_path / "households.toml"
@@ -164,4 +165,4 @@ def test_childcare_affordability_from_payable_uc(tmp_path, earnings, current, ad
             "payable_uc_without_childcare", "claimant_payable_cash", "payable_uc_increase_from_childcare",
             "childcare_bill_less_payable_uc_increase",
         )) == expected
-        assert f"| C03 | {label} | 400.00 | " + " | ".join(expected) + " |" in report
+        assert f"| C03 | {label} | {earnings} | 400.00 | " + " | ".join(expected) + " |" in report

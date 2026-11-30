@@ -1,0 +1,5 @@
+id = "P2-C06-ceiling"
+mode = "private_ceiling"
+status = "illustrative"
+source = "3D_additional_cases.csv#P2-C06"
+amount_gbp = "800.00"

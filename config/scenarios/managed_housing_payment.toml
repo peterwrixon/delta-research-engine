@@ -1,0 +1,4 @@
+id = "C05p-managed"
+mode = "managed_private_housing"
+status = "illustrative"
+source = "3D_comparator.md#Common case assumptions"

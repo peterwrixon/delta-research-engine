@@ -1,0 +1,61 @@
+# Shared by each unit in every modelled assessment period.
+[common]
+jurisdiction = "GB"
+adults = 1
+eligible_throughout = true
+limited_capability_for_work = false
+eligible_housing = false
+childcare_cost = false
+capital_above_disregard = false
+other_assessed_income = false
+sanction = false
+deductions = false
+specialist_elements = false
+transition = false
+cap_reduction = false
+alternative_routing = false
+timing_changes = false
+non_dependants = false
+
+[[case]]
+case_id = "C05s"
+unit_id = "social-tenant-01"
+source = "3D_household_cases.csv#C05s"
+age = 40
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.eligible_housing]
+tenure = "social"
+nation = "England"
+actual_rent_gbp = "500.00"
+eligible_liability_gbp = "500.00"
+spare_bedrooms = 1
+exemption = "none"
+relief_paid_gbp = "0.00"
+relief_payer = "none"
+uc_destination = "claimant"
+
+[[case]]
+case_id = "C05p"
+unit_id = "private-tenant-01"
+source = "3D_household_cases.csv#C05p"
+age = 40
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.eligible_housing]
+tenure = "private"
+nation = "England"
+actual_rent_gbp = "850.00"
+eligible_liability_gbp = "850.00"
+brma = "Ashford"
+bedroom_entitlement = 1
+exemption = "none"
+relief_paid_gbp = "0.00"
+relief_payer = "none"
+uc_destination = "claimant"

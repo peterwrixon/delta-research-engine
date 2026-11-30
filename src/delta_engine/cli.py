@@ -10,7 +10,7 @@ import tomllib
 
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
-from .report import compare, comparison_report, csv_report
+from .report import compare, comparison_report, csv_report, housing_ledger
 
 
 def json_text(value):
@@ -66,10 +66,10 @@ def run(case_path, scenario_path, output, root):
         "formula_version": FORMULA_VERSION,
         "formula": "childcare = min(round_half_up(eligible attributable pence * childcare_percent / 100), "
                    "one-child maximum); childcare bill less element, before earnings deduction = expenditure - childcare; "
-                   "maximum = standard + child + childcare + payable_lcwra + payable_carer; "
+                   "maximum = standard + child + childcare + payable_lcwra + payable_carer + housing; "
                    "excess = max(0, earnings - allowance); "
                    "reduction = excess * taper_percent / 100, rounded to nearest penny, half up; "
-                   "entitlement = max(0, maximum - reduction); claimant payable cash = DWP direct transfer = entitlement",
+                   "entitlement = max(0, maximum - reduction); DWP direct transfer = claimant UC + landlord UC = entitlement",
         "childcare_affordability": "For each policy, compare payable UC for the same unit and AP with "
                                    "and without childcare costs. Subtract that increase from the full bill.",
         "sha256_code_fingerprint": digest(json_text(code).encode()), "code_file_sha256": code,
@@ -82,7 +82,18 @@ def run(case_path, scenario_path, output, root):
     for trace in traces:
         trace["fixture_facts"] = effective_facts[trace["result"]["case_id"]]
     files = {"cases.csv": csv_report(rows).encode(), "comparison.md": comparison_report(rows).encode(),
-             "provenance.json": json_text(provenance).encode(), "status.json": json_text(status).encode()}
+             "status.json": json_text(status).encode()}
+    ledger = housing_ledger(rows)
+    if ledger:
+        provenance["housing"] = {
+            "period_basis": "Modelled assessment-period transfers. No payment dates assigned.",
+            "size_reduction": "Round eligible liability times the applicable percentage to the nearest penny, half up.",
+            "private_limit": "Lesser of eligible monthly liability and the matching monthly ceiling.",
+            "relief": "Separate AP receipt to claimant from the fixture payer; only the explicit ending scenario withdraws it.",
+            "resources_after_rent": "Earnings + claimant UC + separate relief - (actual rent - landlord UC).",
+        }
+        files["component_ledger.csv"] = csv_report(ledger).encode()
+    files["provenance.json"] = json_text(provenance).encode()
     files["sha256.json"] = json_text({k: digest(v) for k, v in files.items()}).encode()
     publish(output, files)
     return status

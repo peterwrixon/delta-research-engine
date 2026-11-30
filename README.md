@@ -1,6 +1,6 @@
 # DELTA GB Universal Credit case-period comparator
 
-A local implementation of T01–T04. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one illustrative work-allowance scenario. C02a and C02b share a unit ID across consecutive periods.
+A local implementation of T01–T05. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
 
 ## Reproduce from the checkout root
 
@@ -13,7 +13,7 @@ uv run --locked delta-engine compare --cases data/fixtures/households.toml --sce
 uv run --locked pytest -q
 ```
 
-The comparison writes `cases.csv`, `comparison.md`, `provenance.json`, `status.json` and `sha256.json`. The manifest covers the other four files. Repeating an identical run at the same path succeeds. Choose a fresh output directory when changing code or inputs. The comparison table is rendered from the same rows as the CSV.
+The comparison writes `cases.csv`, `comparison.md`, `provenance.json`, `status.json` and `sha256.json`. Housing comparisons also write `component_ledger.csv`. The manifest covers every other file in the output bundle. Repeating an identical run at the same path succeeds. Choose a fresh output directory when changing code or inputs. The comparison table is rendered from the same rows as the CSV.
 
 To reproduce the scenario checks and byte comparison, continue in the same shell.
 
@@ -28,16 +28,16 @@ diff -r outputs/first-run outputs/repeat
 
 ## Inputs and arithmetic
 
-- `data/rules/gb-2026-27.json` carries the versioned 3A records. The monetary and percentage records match their 3B figure IDs, units and values. `data/evidence.json` identifies the Stage 3 Pass 3 release, ZIP and eight consulted member digests, including the P3-H technical handoff. Source IDs resolve to the dated publisher records and locators from `00_sources.csv`. All 39 members listed in the supplied ZIP manifest were checked on intake.
+- `data/rules/gb-2026-27.json` carries the versioned 3A records. The numeric 3A records with 3B figure entries retain their matched figure IDs, units and values. A-035 gives the social percentage in its rule text. LHAE identifies the separate published monthly private ceiling. `data/evidence.json` identifies the Stage 3 Pass 3 release, ZIP and eight consulted member digests, including the P3-H technical handoff. Source IDs resolve to the dated publisher records and locators from `00_sources.csv`. All 39 members listed in the supplied ZIP manifest were checked on intake.
 - `data/fixtures/households.toml` contains the case facts and common assumptions. The case evidence comes from `3D_household_cases.csv`, `3D_additional_cases.csv` and the common assumptions in `3D_comparator.md`. The assignment supplies the exact calendar dates and the synthetic age of 30 for P2-C10. Each case requires explicit earnings and qualifying child birth years. An optional integer `nominal_weight` on a case has no role in award calculation or national estimation.
 - `config/scenarios/` specifies the ID, source, illustrative status, mode and applicable amount. P2-C10 extends an allowance to the eligible age group within the supported childless population. P2-C02 replaces the statutory allowance for the otherwise qualifying parent. Identity uses current law. The £500 sensitivity changes only the extension amount. Its scenario input digest distinguishes it from the £450 run.
 - `tests/fixtures/awards.csv` contains the narrow current-law and scenario checks from the named 3D case rows and the assignment's £500 sensitivity. Runtime inputs contain only the facts and rules used to calculate an award.
 
-All fixtures cover one adult aged 25–65, eligible throughout, with zero qualifying children or one qualifying child born in 2019. Calendar-month APs starting October 2026 through March 2027 are supported, within the evidence comparator's 2026/27 window. Earnings are non-negative assessed amounts expressed to the penny. All fixtures exclude eligible housing, capital above the disregard, other assessed income, sanctions, deductions, transition, cap reduction, non-dependants, alternative routing and changes in payment timing. The original T01–T03 fixtures also exclude limited capability, childcare costs and specialist elements. External benefits, tax and costs are held fixed. Unsupported factual inputs produce an error. The age and AP windows specify implementation coverage.
+All fixtures cover one adult aged 25–65, eligible throughout, with zero qualifying children or one qualifying child born in 2019. Calendar-month APs starting October 2026 through March 2027 are supported, within the evidence comparator's 2026/27 window. Earnings are non-negative assessed amounts expressed to the penny. T01–T04 exclude eligible housing. All fixtures exclude capital above the disregard, other assessed income, sanctions, deductions, transition, cap reduction, non-dependants and changes in payment timing. The T05 managed-payment scenario routes the housing amount to the landlord. The original T01–T03 fixtures also exclude limited capability, childcare costs and specialist elements. External benefits, tax and costs are held fixed. Unsupported factual inputs produce an error. The age and AP windows specify implementation coverage.
 
 A-029 anchors the monthly AP. A-002 supplies the single adult element. A-023 and A-005 govern the ordinary eligible child element. For these no-housing cases, child responsibility qualifies the parent for the A-018 work allowance under regulation 22. The main extension preserves that allowance. Multiply earnings above the applied allowance by the A-016 taper. The engine uses integer pence and a whole percent divided by 100, rounds the reduction once to the nearest penny with half pennies rounded up, then floors the award at zero. At 10p of excess earnings the 55% deduction is 5.5p, rounded to 6p before subtraction. The provenance records the rounding and deduction references under `statutory.earnings_reduction_rounding`. [UC Regulations 2013, regulation 6(1)](https://www.legislation.gov.uk/uksi/2013/376/regulation/6) and [regulation 22(1)(b)](https://www.legislation.gov.uk/uksi/2013/376/regulation/22).
 
-Entitlement, claimant payable cash and DWP direct transfer coincide under the fixture assumptions. Values describe modelled case-period transfers. The national amount is JSON null with the reason “representative GB population inputs unavailable”.
+With payment entirely to the claimant, entitlement, claimant payable cash and total DWP UC coincide. Values describe modelled case-period transfers. The national amount is JSON null with the reason “representative GB population inputs unavailable”.
 
 ## T04 childcare, health and caring
 
@@ -66,6 +66,43 @@ uv run --locked delta-engine compare --cases outputs/t04-overlap.toml --scenario
 ```
 
 The review established software reproducibility for the four T04 cases at `614b673`. External policy assurance remains pending.
+
+## T05 housing costs, rent shortfalls and payment routing
+
+C05s and C05p are distinct single adults aged 40 in England for the synthetic AP of 1–31 October 2026. Both have zero earnings. The main fixtures record actual rent, eligible monthly liability, size facts, exemption status, actual relief and baseline destination. A-002 supplies the standard allowance. A-034 and A-035 retain their Stage 3 classification as rule/guidance. Neither has a separate numeric figure in the 3B register.
+
+**Social rent.** A-035 supplies the percentage for one spare bedroom. Round the reduction on eligible liability half up to whole pence, then subtract it from liability. An established applicable exemption sets the reduction to zero. P2-C05 can also remove the reduction by illustrative policy. Relief is a separate payment. The relief fixture assumes a synthetic English local authority pays £70 to the claimant for this AP. One scenario holds that receipt fixed. A separate ending scenario explicitly withdraws the receipt when removing the reduction eliminates the whole shortfall. The payer and receipt are fixture assumptions.
+
+**Private rent.** Apply the lesser of eligible liability and the monthly LHAE cell for England, Ashford BRMA, column `1 Bed 2026 to 2027`. The source register's monthly observation is £750. P2-C06 supplies an illustrative replacement ceiling through `amount_gbp`. The run rejects missing geography, a different BRMA or size category, or a mismatched cell vintage. The managed-payment option in the common assumptions of `3D_comparator.md` directs the full private housing element to the landlord. [DWP’s 2026/27 England monthly LHA table](https://www.gov.uk/csv-preview/69d654a2e1430e837a86f64a/england-rates-2026-to-2027.csv)
+
+**Reading the ledger.** Each line identifies the benefit unit, AP, scenario and side. Award components build entitlement. DWP transfers to claimant and landlord sum to payable UC. Relief has its own payer. The rent liability remaining with the claimant is actual rent less the managed payment. Resources after rent are earnings plus claimant UC plus separately paid relief less that remaining liability. The pre-relief housing shortfall is actual rent less housing element. All amounts are assigned to assessment periods. The fixtures supply no bank payment dates.
+
+**Coverage.** The housing slice supports one-spare-bedroom social tenancies and ordinary one-bedroom private rentals in Ashford for adults aged at least 35. A housing case qualifying for a work allowance is rejected pending support for A-017. The no-housing extension continues to apply only to households without housing. T05 also excludes earnings, childcare, qualifying care, other bedroom categories, unresolved exemptions and relief entitlement adjudication. External policy assurance is pending.
+
+**Fresh-checkout reproduction.** Run from the checkout root. The commands compare current law to each illustrative option, change the private ceiling independently, and rerun C03 with the same £400 bill at both earnings levels. The high-earnings test in `4244eaa` uses £2,400. The £2,500 run changes only assessed earnings.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+uv run --locked pytest -q
+t05_cases=data/fixtures/households_t05.toml
+t05_relief=data/fixtures/households_t05_relief.toml
+scenarios=config/scenarios
+uv run --locked delta-engine compare --cases "$t05_cases" --scenario "$scenarios/identity.toml" --output outputs/t05-main --national-total
+uv run --locked delta-engine compare --cases "$t05_cases" --scenario "$scenarios/identity.toml" --output outputs/t05-repeat
+diff -r outputs/t05-main outputs/t05-repeat
+uv run --locked delta-engine compare --cases "$t05_cases" --scenario "$scenarios/remove_size_reduction.toml" --output outputs/t05-social
+uv run --locked delta-engine compare --cases "$t05_relief" --scenario "$scenarios/remove_size_reduction.toml" --output outputs/t05-relief-retained
+uv run --locked delta-engine compare --cases "$t05_relief" --scenario "$scenarios/remove_size_reduction_end_relief.toml" --output outputs/t05-relief-ended
+uv run --locked delta-engine compare --cases "$t05_cases" --scenario "$scenarios/private_ceiling.toml" --output outputs/t05-ceiling-800
+sed 's/^amount_gbp = "800.00"$/amount_gbp = "775.00"/' "$scenarios/private_ceiling.toml" > outputs/t05-ceiling-775.toml
+uv run --locked delta-engine compare --cases "$t05_cases" --scenario outputs/t05-ceiling-775.toml --output outputs/t05-ceiling-775
+uv run --locked delta-engine compare --cases "$t05_cases" --scenario "$scenarios/managed_housing_payment.toml" --output outputs/t05-managed
+for earnings in 2400 2500; do
+  sed "s/^assessed_earnings_gbp = \"900.00\"/assessed_earnings_gbp = \"$earnings.00\"/" data/fixtures/households_t04.toml > "outputs/c03-$earnings.toml"
+  uv run --locked delta-engine compare --cases "outputs/c03-$earnings.toml" --scenario "$scenarios/identity.toml" --output "outputs/c03-$earnings"
+done
+```
 
 ## T01–T03 checkpoint
 
