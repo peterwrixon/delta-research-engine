@@ -6,6 +6,7 @@ import re
 
 from .model import Childcare, Household, Policy, Rules
 from .housing import Housing, HousingRules
+from .hub import HubTerms, Participation, Sessions
 
 
 def fields(record, required, optional=()):
@@ -42,10 +43,14 @@ HOUSEHOLD_SOURCES = frozenset((
     "3D_household_cases.csv#C04c",
     "3D_household_cases.csv#C05s",
     "3D_household_cases.csv#C05p",
+    "3D_household_cases.csv#C06",
+    "3D_additional_cases.csv#P2-C07",
     "3D_additional_cases.csv#P2-C05",
     "3D_additional_cases.csv#P2-C10",
 ))
 SCENARIO_SOURCES = frozenset((
+    "DELTA_Child_Adequacy_and_Hub_Payments.md#3. A Hub payment the participant can keep",
+    "3D_additional_cases.csv#P2-C07",
     "3D_additional_cases.csv#P2-C10",
     "3D_additional_cases.csv#P2-C02",
     "3D_additional_cases.csv#P2-C05",
@@ -71,11 +76,11 @@ class Case:
 
 FALSE_ASSUMPTIONS = (
     "capital_above_disregard", "other_assessed_income", "sanction", "deductions",
-    "transition", "cap_reduction", "alternative_routing",
+    "transition", "alternative_routing",
     "timing_changes", "non_dependants",
 )
 COMMON_FIELDS = ("jurisdiction", "adults", "limited_capability_for_work", "eligible_housing",
-                 "eligible_throughout", "childcare_cost", "specialist_elements", *FALSE_ASSUMPTIONS)
+                 "eligible_throughout", "childcare_cost", "specialist_elements", "cap_reduction", *FALSE_ASSUMPTIONS)
 CASE_FIELDS = ("case_id", "unit_id", "source", "age", "qualifying_child_birth_years",
                "ap_start", "ap_end", "assessed_earnings_gbp")
 
@@ -116,8 +121,31 @@ def read_housing(data):
                    brma=data.get("brma"), bedrooms=data.get("bedroom_entitlement"))
 
 
+def read_participant(data):
+    fields(data, ("person_id", "eligible", "sessions", "additional_cost_gbp"))
+    if not isinstance(data["sessions"], list):
+        raise ValueError("Hub sessions must be an array")
+    sessions = []
+    for group in data["sessions"]:
+        fields(group, ("activity", "completed", "minutes_each"))
+        sessions.append(Sessions(group["activity"], group["completed"], group["minutes_each"]))
+    return Participation(label(data["person_id"], "person_id"), data["eligible"], tuple(sessions),
+                         pence(data["additional_cost_gbp"]))
+
+
+def read_hub_terms(data):
+    fields(data, ("session_rate_gbp", "session_minutes", "max_sessions_per_ap", "payment_limit_gbp",
+                  "uc", "benefit_cap", "income_tax", "national_insurance", "expenses", "spending"), ("ctr",))
+    for name, supported in (("income_tax", "exempt"), ("national_insurance", "exempt"), ("spending", "unrestricted")):
+        if data[name] != supported:
+            raise ValueError(f"unsupported Hub {name} assumption")
+    return HubTerms(pence(data["session_rate_gbp"]), data["session_minutes"],
+                    data["max_sessions_per_ap"], pence(data["payment_limit_gbp"]),
+                    data["uc"], data["benefit_cap"], data.get("ctr", "unknown"), data["expenses"])
+
+
 def read_case(item, common):
-    fields(item, CASE_FIELDS, (*COMMON_FIELDS, "nominal_weight", "external_carers_allowance_received"))
+    fields(item, CASE_FIELDS, (*COMMON_FIELDS, "nominal_weight", "external_carers_allowance_received", "hub"))
     facts = common | item
     if facts["specialist_elements"] is not False and "external_carers_allowance_received" not in facts:
         raise ValueError("specialist cases require explicit external_carers_allowance_received")
@@ -134,6 +162,10 @@ def read_case(item, common):
     if not isinstance(years, list):
         raise ValueError("qualifying_child_birth_years must be an array")
     group, recipient = read_specialist(facts["specialist_elements"])
+    ceiling = None
+    if facts["cap_reduction"] is not False:
+        fields(facts["cap_reduction"], ("synthetic_uc_ceiling_gbp",))
+        ceiling = pence(facts["cap_reduction"]["synthetic_uc_ceiling_gbp"])
     household = Household(
         jurisdiction=label(facts["jurisdiction"], "jurisdiction"), adults=facts["adults"],
         age=facts["age"], qualifying_child_birth_years=tuple(years),
@@ -141,6 +173,7 @@ def read_case(item, common):
         eligible_housing=read_housing(facts["eligible_housing"]), ap_start=facts["ap_start"], ap_end=facts["ap_end"],
         earnings=pence(facts["assessed_earnings_gbp"]),
         childcare=read_childcare(facts["childcare_cost"]), lcwra_group=group, qualifying_care_for=recipient,
+        participant=read_participant(facts["hub"]) if "hub" in facts else None, synthetic_uc_ceiling=ceiling,
     )
     household.validate()
     return Case(label(item["case_id"], "case_id"), label(item["unit_id"], "unit_id"),
@@ -162,15 +195,25 @@ def read_cases(data):
         raise ValueError("duplicate case_id")
     if len({(c.unit_id, c.household.ap_start) for c in cases}) != len(cases):
         raise ValueError("duplicate unit and AP")
+    person_periods = [(c.household.participant.person_id, c.household.ap_start)
+                      for c in cases if c.household.participant]
+    if len(set(person_periods)) != len(person_periods):
+        raise ValueError("duplicate Hub participant and AP")
     return sorted(cases, key=lambda c: c.case_id)
 
 
 def read_policy(data):
-    fields(data, ("id", "source", "status", "mode"), ("amount_gbp",))
+    fields(data, ("id", "source", "status", "mode"), ("amount_gbp", "hub"))
     for key in ("id", "mode"):
         label(data[key], key)
     if data["status"] != "illustrative":
         raise ValueError("research scenario status must be illustrative")
+    if data["mode"] == "hub":
+        fields(data, ("id", "source", "status", "mode", "hub"))
+        evidence_source(data["source"], "Hub scenario", (
+            "DELTA_Child_Adequacy_and_Hub_Payments.md#3. A Hub payment the participant can keep",
+            "3D_additional_cases.csv#P2-C07"))
+        return Policy("hub", hub=read_hub_terms(data["hub"]))
     if data["mode"] in ("extend", "replace_eligible", "private_ceiling"):
         fields(data, ("id", "source", "status", "mode", "amount_gbp"))
     else:

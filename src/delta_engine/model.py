@@ -6,8 +6,9 @@ from datetime import date
 from typing import Literal
 
 from .housing import Housing, HousingAmounts, HousingRules, housing_amounts
+from .hub import HubPayment, HubTerms, Participation, hub_payment
 
-FORMULA_VERSION = "gb-uc-case-period/3"
+FORMULA_VERSION = "gb-uc-case-period/4"
 
 
 def percent_of(pennies, percent):
@@ -54,8 +55,15 @@ class Household:
     childcare: Childcare | None = None
     lcwra_group: str | None = None
     qualifying_care_for: str | None = None
+    participant: Participation | None = None
+    synthetic_uc_ceiling: int | None = None
 
     def validate(self):
+        if self.synthetic_uc_ceiling is not None and (
+            self.participant is None or self.eligible_housing or type(self.synthetic_uc_ceiling) is not int
+            or self.synthetic_uc_ceiling < 0
+        ):
+            raise ValueError("synthetic benefit-cap headroom requires a no-housing Hub fixture and non-negative pence")
         if type(self.adults) is not int or self.adults != 1:
             raise ValueError("unsupported adults: requires one adult")
         if type(self.age) is not int or not 25 <= self.age <= 65:
@@ -120,12 +128,15 @@ class Rules:
 class Policy:
     mode: str = "identity"
     amount: int = 0
+    hub: HubTerms | None = None
 
     def __post_init__(self):
         priced = ("extend", "replace_eligible", "private_ceiling")
         if self.mode not in (*priced, "identity", "remove_size_reduction",
-                             "remove_size_reduction_end_relief", "managed_private_housing"):
+                             "remove_size_reduction_end_relief", "managed_private_housing", "hub"):
             raise ValueError(f"unknown scenario mode {self.mode!r}")
+        if (self.mode == "hub") != (self.hub is not None):
+            raise ValueError("Hub scenarios require explicit session terms and interaction assumptions")
         if type(self.amount) is not int or self.amount < 0 or (self.mode not in priced and self.amount):
             raise ValueError("invalid scenario amount")
 
@@ -147,14 +158,21 @@ class Award:
     carer_element: int
     specialist_decision: str
     housing: HousingAmounts
+    hub: HubPayment
+    hub_uc_offset: int
+    benefit_cap_reduction: int
 
     @property
     def claimant_payable_cash(self):
         return self.entitlement - self.housing.landlord_payment
 
     @property
-    def dwp_direct_transfer(self):
+    def payable_uc(self):
         return self.claimant_payable_cash + self.housing.landlord_payment
+
+    @property
+    def dwp_direct_transfer(self):
+        return self.payable_uc + self.hub.gross + self.hub.reimbursement
 
 
 def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> Award:
@@ -193,15 +211,28 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
     if household.eligible_housing:
         housing = housing_amounts(household.eligible_housing, rules.housing, policy.mode, policy.amount)
     maximum = rules.standard + child + reimbursement + lcwra + carer + housing.element
-    offset = min(household.earnings, allowance)
-    excess = household.earnings - offset
+    hub = hub_payment(household.participant, policy.hub)
+    earnings = household.earnings
+    if policy.hub and policy.hub.uc == "assessed_earnings":
+        earnings += hub.gross
+    offset = min(earnings, allowance)
+    excess = earnings - offset
     reduction = percent_of(excess, rules.taper_percent)
+    before_offset = max(0, maximum - reduction)
+    hub_offset = min(hub.gross, before_offset) if policy.hub and policy.hub.uc == "pound_for_pound" else 0
+    before_cap = before_offset - hub_offset
+    cap_reduction = 0
+    if household.synthetic_uc_ceiling is not None:
+        counted = hub.gross if policy.hub and policy.hub.benefit_cap == "count" else 0
+        available = max(0, household.synthetic_uc_ceiling - counted)
+        cap_reduction = max(0, before_cap - available)
     return Award(
         standard_element=rules.standard, child_element=child, maximum=maximum,
         allowance_basis=basis, allowance=allowance, earnings_offset=offset,
-        excess_earnings=excess, earnings_reduction=reduction, entitlement=max(0, maximum - reduction),
+        excess_earnings=excess, earnings_reduction=reduction, entitlement=before_cap - cap_reduction,
         childcare_element=reimbursement, residual_childcare_cost=residual,
         lcwra_element=lcwra, carer_element=carer, specialist_decision=decision, housing=housing,
+        hub=hub, hub_uc_offset=hub_offset, benefit_cap_reduction=cap_reduction,
     )
 
 

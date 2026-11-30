@@ -1,6 +1,6 @@
 # DELTA GB Universal Credit case-period comparator
 
-A local implementation of T01–T05. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
+A local implementation of T01–T06. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
 
 ## Reproduce from the checkout root
 
@@ -13,7 +13,7 @@ uv run --locked delta-engine compare --cases data/fixtures/households.toml --sce
 uv run --locked pytest -q
 ```
 
-The comparison writes `cases.csv`, `comparison.md`, `provenance.json`, `status.json` and `sha256.json`. Housing comparisons also write `component_ledger.csv`. The manifest covers every other file in the output bundle. Repeating an identical run at the same path succeeds. Choose a fresh output directory when changing code or inputs. The comparison table is rendered from the same rows as the CSV.
+The comparison writes `cases.csv`, `comparison.md`, `provenance.json`, `status.json` and `sha256.json`. Housing and Hub participant comparisons also write `component_ledger.csv`. The manifest covers every other file in the output bundle. Repeating an identical run at the same path succeeds. Choose a fresh output directory when changing code or inputs. The comparison table is rendered from the same rows as the CSV.
 
 To reproduce the scenario checks and byte comparison, continue in the same shell.
 
@@ -28,12 +28,12 @@ diff -r outputs/first-run outputs/repeat
 
 ## Inputs and arithmetic
 
-- `data/rules/gb-2026-27.json` carries the versioned 3A records. The numeric 3A records with 3B figure entries retain their matched figure IDs, units and values. A-035 gives the social percentage in its rule text. LHAE identifies the separate published monthly private ceiling. `data/evidence.json` identifies the Stage 3 Pass 3 release, ZIP and eight consulted member digests, including the P3-H technical handoff. Source IDs resolve to the dated publisher records and locators from `00_sources.csv`. All 39 members listed in the supplied ZIP manifest were checked on intake.
+- `data/rules/gb-2026-27.json` carries the versioned 3A records. The numeric 3A records with 3B figure entries retain their matched figure IDs, units and values. A-035 gives the social percentage in its rule text. LHAE identifies the separate published monthly private ceiling. `data/evidence.json` identifies the Stage 3 Pass 3 release, ZIP and consulted member digests, including the P3-H technical handoff. Source IDs resolve to the dated publisher records and locators from `00_sources.csv`. All 39 members listed in the supplied ZIP manifest were checked on intake.
 - `data/fixtures/households.toml` contains the case facts and common assumptions. The case evidence comes from `3D_household_cases.csv`, `3D_additional_cases.csv` and the common assumptions in `3D_comparator.md`. The assignment supplies the exact calendar dates and the synthetic age of 30 for P2-C10. Each case requires explicit earnings and qualifying child birth years. An optional integer `nominal_weight` on a case has no role in award calculation or national estimation.
 - `config/scenarios/` specifies the ID, source, illustrative status, mode and applicable amount. P2-C10 extends an allowance to the eligible age group within the supported childless population. P2-C02 replaces the statutory allowance for the otherwise qualifying parent. Identity uses current law. The £500 sensitivity changes only the extension amount. Its scenario input digest distinguishes it from the £450 run.
 - `tests/fixtures/awards.csv` contains the narrow current-law and scenario checks from the named 3D case rows and the assignment's £500 sensitivity. Runtime inputs contain only the facts and rules used to calculate an award.
 
-All fixtures cover one adult aged 25–65, eligible throughout, with zero qualifying children or one qualifying child born in 2019. Calendar-month APs starting October 2026 through March 2027 are supported, within the evidence comparator's 2026/27 window. Earnings are non-negative assessed amounts expressed to the penny. T01–T04 exclude eligible housing. All fixtures exclude capital above the disregard, other assessed income, sanctions, deductions, transition, cap reduction, non-dependants and changes in payment timing. The T05 managed-payment scenario routes the housing amount to the landlord. The original T01–T03 fixtures also exclude limited capability, childcare costs and specialist elements. External benefits, tax and costs are held fixed. Unsupported factual inputs produce an error. The age and AP windows specify implementation coverage.
+All fixtures cover one adult aged 25–65, eligible throughout, with zero qualifying children or one qualifying child born in 2019. Calendar-month APs starting October 2026 through March 2027 are supported, within the evidence comparator's 2026/27 window. Earnings are non-negative assessed amounts expressed to the penny. T01–T04 exclude eligible housing. All fixtures exclude capital above the disregard, other assessed income, sanctions, deductions, transition, non-dependants and changes in payment timing. The T05 managed-payment scenario routes the housing amount to the landlord. The original T01–T03 fixtures also exclude limited capability, childcare costs and specialist elements. The T06 cases specify Hub interactions and expenses explicitly. The other fixtures hold external benefits, tax and costs fixed and exclude the benefit cap. Unsupported factual inputs produce an error. The age and AP windows specify implementation coverage.
 
 A-029 anchors the monthly AP. A-002 supplies the single adult element. A-023 and A-005 govern the ordinary eligible child element. For these no-housing cases, child responsibility qualifies the parent for the A-018 work allowance under regulation 22. The main extension preserves that allowance. Multiply earnings above the applied allowance by the A-016 taper. The engine uses integer pence and a whole percent divided by 100, rounds the reduction once to the nearest penny with half pennies rounded up, then floors the award at zero. At 10p of excess earnings the 55% deduction is 5.5p, rounded to 6p before subtraction. The provenance records the rounding and deduction references under `statutory.earnings_reduction_rounding`. [UC Regulations 2013, regulation 6(1)](https://www.legislation.gov.uk/uksi/2013/376/regulation/6) and [regulation 22(1)(b)](https://www.legislation.gov.uk/uksi/2013/376/regulation/22).
 
@@ -103,6 +103,50 @@ for earnings in 2400 2500; do
   uv run --locked delta-engine compare --cases "outputs/c03-$earnings.toml" --scenario "$scenarios/identity.toml" --output "outputs/c03-$earnings"
 done
 ```
+
+## T06 voluntary Employment Hub payments
+
+C06 completes four voluntary job-search sessions. P2-C07 completes four work-coach-approved training sessions. Both fixtures represent single adults aged 30 with no work allowance, earnings or eligible housing in October 2026. Current law pays ordinary UC only. The proposal pays the participant unrestricted cash. A person can decline every session and keep ordinary support. The engine records completed sessions and additional costs. The recipient decides how to spend the incentive.
+
+**Payment terms.** In `config/scenarios/hub_preferred.toml`, the rate is £15, the qualifying duration is 240 minutes, and the payment limit is £150 per person per AP. These are illustrations from B-007 under HUB-01. The frequency limit of ten sessions per AP is a synthetic configuration choice. The model counts qualifying completed sessions across activities for each participant in the period, applies the frequency limit, then applies the cash limit. Each fixture unit supports one adult. The tests cover separate people in the same AP and the same person in successive APs.
+
+| Case and UC treatment | Ordinary UC | Separate Hub cash | Total DWP | Household gain |
+|---|---:|---:|---:|---:|
+| C06 current law | £424.90 | £0 | £424.90 | — |
+| C06 preferred full disregard (HP-1) | £424.90 | £60 | £484.90 | £60 |
+| P2-C07 assessed earnings (HP-2) | £391.90 | £60 | £451.90 | £27 |
+| P2-C07 pound-for-pound offset, zero disregard (HP-3) | £364.90 | £60 | £424.90 | £0 |
+
+In HP-2, all £60 lies above the work allowance and enough UC remains to absorb the £33 earnings deduction. In HP-3 the offset is limited to available UC. The £27 is a conditional calculation (P2-D-009 / P2-FD-009). All three scenarios explicitly assume income-tax and NI exemption. HP-1 assumes UC, CTR and household benefit-cap disregards. Each legal treatment needs specification. The source trace preserves the C06 and P2-C07 locators, the classifications in the Stage 3 registers, the P3-H handoff and section 3 of the child adequacy and Hub payments addendum.
+
+**Reading the outputs.** The ledger identifies UC to each payee, unrestricted cash to the participant, DWP expense reimbursement and the participant’s actual extra cost. Add the DWP transfer lines once. To find the change in household resources, subtract the additional cost from the transfer change and include any change in separate rent relief. The £12 travel fare is a synthetic input. Paying it personally leaves £48 of the £60 gain. Reimbursement restores the gain to £60 and raises additional DWP transfers to £72.
+
+**Two caps and local CTR.** At a £20 rate, eight sessions reach the £150 participation limit. Independently, the synthetic binding-cap case has £374.90 of room for UC after other counted benefits, giving a £50 current-law cap reduction. Disregarding the incentive preserves that reduction. Counting the £60 under the alternative increases the reduction to £110 and absorbs the whole gain. The fixture supplies residual room directly. Real household cap thresholds and exemption decisions require separate evidence. An unknown or omitted local CTR treatment leaves the known payment and UC change visible. For a positive Hub payment the CSV leaves final net gain blank, and the JSON records null with a reason.
+
+**Reproduce T06.** Run these commands from the root of a fresh checkout. Each sensitivity changes one assumption. The repeat compares every output file including the ledger, source traces and digest manifest.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+uv run --locked pytest -q
+hub_cases=data/fixtures/households_t06.toml
+scenarios=config/scenarios
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario "$scenarios/hub_preferred.toml" --output outputs/t06-preferred --national-total
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario "$scenarios/hub_earnings.toml" --output outputs/t06-earnings
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario "$scenarios/hub_offset.toml" --output outputs/t06-offset
+sed 's/^session_rate_gbp = "15[.]00"$/session_rate_gbp = "20.00"/' "$scenarios/hub_preferred.toml" > outputs/t06-rate-20.toml
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario outputs/t06-rate-20.toml --output outputs/t06-rate-20
+sed 's/^expenses = "full_actual"$/expenses = "none"/' "$scenarios/hub_preferred.toml" > outputs/t06-self-funded.toml
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario outputs/t06-self-funded.toml --output outputs/t06-self-funded
+sed 's/^benefit_cap = "disregard"$/benefit_cap = "count"/' "$scenarios/hub_preferred.toml" > outputs/t06-counted.toml
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario outputs/t06-counted.toml --output outputs/t06-counted
+sed 's/^ctr = "disregard"$/ctr = "unknown"/' "$scenarios/hub_earnings.toml" > outputs/t06-unknown-ctr.toml
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario outputs/t06-unknown-ctr.toml --output outputs/t06-unknown-ctr
+uv run --locked delta-engine compare --cases "$hub_cases" --scenario "$scenarios/hub_preferred.toml" --output outputs/t06-repeat
+diff -r outputs/t06-preferred outputs/t06-repeat
+```
+
+Legal delivery, local CTR rules, accumulated capital, passported benefits and transitional protection remain unresolved. Hub operating costs belong to T12. These case-period outputs exclude employment effects, VAT and wider savings. National totals are withheld pending representative inputs.
 
 ## T01–T03 checkpoint
 

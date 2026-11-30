@@ -10,7 +10,9 @@
     "3B_figures.csv": "c107955d5f38af178eee18363096cee287bb7c4ff08d85771c5a999197ee4347",
     "3D_comparator.md": "9ed2b49302c9cca641d17cc4e6c5eb6ec52ea42a2975b7b2751222a832a5a384",
     "3D_household_cases.csv": "65ef4db68ac23a9bd4b869c940a0decbe97fd54eae38e53d07977baf60011b87",
-    "3D_additional_cases.csv": "ed069998855d4f867b0ba467b82ce7b16933e3c6f1b5f115fa6c38da479efa07"
+    "3D_additional_cases.csv": "ed069998855d4f867b0ba467b82ce7b16933e3c6f1b5f115fa6c38da479efa07",
+    "DELTA_Child_Adequacy_and_Hub_Payments.md": "625e66cc3c19a88df755f7cc73c363c84541001934c0159fff9f1ef65447212a",
+    "3C_parameter_options.csv": "5d6cff93fe1cfe52748e113e1e40c4cbbf3f62501061a3da1e84a5d9b31d7250"
   },
   "sources": {
     "RATES": {
@@ -150,6 +152,54 @@
       "last_checked": "2026-11-23",
       "geography": "England",
       "publication_date": "See named issue/vintage where dated"
+    },
+    "S1": {
+      "organisation": "DELTA",
+      "title": "Approved Stage 1 architecture",
+      "url": "https://chatgpt.com/library?file_id=libfile_c737f18b3bfc819198bed04d102af809&account_id=personal",
+      "section_or_table": "Approved Stage 1 architecture",
+      "vintage": "23 November 2026",
+      "last_checked": "2026-11-23"
+    },
+    "S2": {
+      "organisation": "DELTA",
+      "title": "Stage 2 mechanism records and sub-options",
+      "url": "https://chatgpt.com/library?file_id=libfile_dcaffa8be1a88191a6c677fea0dc0289&account_id=personal",
+      "section_or_table": "Stage 2 mechanism records and sub-options",
+      "vintage": "23 November 2026",
+      "last_checked": "2026-11-23"
+    },
+    "AA": {
+      "organisation": "DELTA",
+      "title": "AA working draft",
+      "url": "https://docs.google.com/document/d/1Ad_c7tuGZioCj6QyhKFge1n08DDeVDQn/edit",
+      "section_or_table": "AA working draft",
+      "vintage": "Historical version in Stage 0",
+      "last_checked": "2026-11-23"
+    },
+    "NOV": {
+      "organisation": "DELTA",
+      "title": "NOV working draft",
+      "url": "https://docs.google.com/document/d/1Z9JLGFoeIAm69CW45q0dppgBPw__FCfo/edit",
+      "section_or_table": "NOV working draft",
+      "vintage": "Historical version in Stage 0",
+      "last_checked": "2026-11-23"
+    },
+    "P2-TRAINPAY": {
+      "organisation": "What Works Centre for Local Economic Growth",
+      "title": "Employment training toolkit: Financial incentives - What Works Growth",
+      "url": "https://whatworksgrowth.org/resource-library/employment-training-toolkit-financial-incentives/",
+      "section_or_table": "Financial incentives toolkit, evidence strength and design issues",
+      "vintage": "Online toolkit, checked 2026-11-23",
+      "last_checked": "2026-11-23"
+    },
+    "P2-CTR": {
+      "organisation": "Institute for Fiscal Studies",
+      "title": "How does council tax support shape household incomes and work incentives? ",
+      "url": "https://ifs.org.uk/sites/default/files/2026-03/IFS%20Report%20-%20How%20does%20council%20tax%20support%20shape%20household%20incomes%20and%20work%20incentives.pdf",
+      "section_or_table": "How does council tax support shape household incomes and work incentives?, key findings and methods",
+      "vintage": "March 2026",
+      "last_checked": "2026-11-23"
     }
   },
   "scenario_context": {
@@ -157,5 +207,55 @@
     "locator": "3B_claims.csv",
     "mechanism": "WRK-01",
     "status": "historical illustration; scenario specifications are the named 3D_additional_cases.csv records"
+  },
+  "hub_context": {
+    "mechanism": "HUB-01",
+    "records": {
+      "B-007": {
+        "claim_id": "B-007",
+        "parent_id": "HUB-01",
+        "classification": "illustration",
+        "disposition": "scenario-only",
+        "source_locator": "HUB-01; historical paper Component 7 (C7/HUB), Stage 0 S0-02",
+        "period": "Historical DELTA scenario",
+        "source_ids": "NOV AA S1 S2",
+        "member_locator": "3B_claims.csv#B-007"
+      },
+      "P2-FD-007": {
+        "claim_id": "P2-D-007",
+        "sub_id": "HUB-01.05",
+        "parent_id": "HUB-01",
+        "classification": "conditional calculation",
+        "disposition": "scenario-only",
+        "source_locator": "Pass 2 review, examples and options",
+        "period": "Pass 2 scenarios, underlying vintage as labelled",
+        "source_ids": "S1 S2",
+        "member_locator": "3B_figures.csv#P2-FD-007"
+      },
+      "P2-FD-009": {
+        "claim_id": "P2-D-009",
+        "sub_id": "HUB-01.05",
+        "parent_id": "HUB-01",
+        "classification": "conditional calculation",
+        "disposition": "scenario-only",
+        "source_locator": "Pass 2 review, examples and options",
+        "period": "Pass 2 scenarios, underlying vintage as labelled",
+        "source_ids": "S1 REG",
+        "member_locator": "3B_figures.csv#P2-FD-009"
+      }
+    },
+    "policy_options": {
+      "HP-1": "full disregard and separate actual expenses",
+      "HP-2": "assessed earnings",
+      "HP-3": "specified other income with a configurable disregard in the evidence; T06 tests zero disregard"
+    },
+    "option_member": "3C_parameter_options.csv",
+    "household_examples": [
+      "3D_household_cases.csv#C06",
+      "3D_additional_cases.csv#P2-C07"
+    ],
+    "handoff": "P3-H_Stage4_technical_handoff.md#Basket, ordinary child support, Hubs and extensions",
+    "preferred_design": "DELTA_Child_Adequacy_and_Hub_Payments.md#3. A Hub payment the participant can keep",
+    "status": "Preferred design for appraisal. Legal delivery, access, rate, duration, frequency and limits require specification."
   }
 }

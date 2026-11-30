@@ -1,0 +1,115 @@
+# Shared by each unit in every modelled assessment period.
+[common]
+jurisdiction = "GB"
+adults = 1
+eligible_throughout = true
+limited_capability_for_work = false
+eligible_housing = false
+childcare_cost = false
+capital_above_disregard = false
+other_assessed_income = false
+sanction = false
+deductions = false
+specialist_elements = false
+transition = false
+cap_reduction = false
+alternative_routing = false
+timing_changes = false
+non_dependants = false
+
+[[case]]
+case_id = "C06"
+unit_id = "unit-C06"
+source = "3D_household_cases.csv#C06"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.hub]
+person_id = "participant-C06"
+eligible = true
+sessions = [{ activity = "voluntary_job_search", completed = 4, minutes_each = 240 }]
+additional_cost_gbp = "0.00"
+
+[[case]]
+case_id = "P2-C07"
+unit_id = "unit-P2-C07"
+source = "3D_additional_cases.csv#P2-C07"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.hub]
+person_id = "participant-P2-C07"
+eligible = true
+sessions = [{ activity = "coach_approved_training", completed = 4, minutes_each = 240 }]
+additional_cost_gbp = "0.00"
+
+[[case]]
+case_id = "SYN-no-sessions"
+unit_id = "unit-SYN-no-sessions"
+source = "3D_household_cases.csv#C06"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.hub]
+person_id = "participant-SYN-no-sessions"
+eligible = true
+sessions = [{ activity = "voluntary_job_search", completed = 0, minutes_each = 240 }]
+additional_cost_gbp = "0.00"
+
+[[case]]
+case_id = "SYN-eight"
+unit_id = "unit-SYN-eight"
+source = "3D_household_cases.csv#C06"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.hub]
+person_id = "participant-SYN-eight"
+eligible = true
+sessions = [{ activity = "voluntary_job_search", completed = 8, minutes_each = 240 }]
+additional_cost_gbp = "0.00"
+
+[[case]]
+case_id = "SYN-travel"
+unit_id = "unit-SYN-travel"
+source = "3D_additional_cases.csv#P2-C07"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+
+[case.hub]
+person_id = "participant-SYN-travel"
+eligible = true
+sessions = [{ activity = "voluntary_job_search", completed = 4, minutes_each = 240 }]
+additional_cost_gbp = "12.00"
+
+[[case]]
+case_id = "SYN-binding-cap"
+unit_id = "unit-SYN-binding-cap"
+source = "3D_household_cases.csv#C06"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+cap_reduction = { synthetic_uc_ceiling_gbp = "374.90" }
+
+[case.hub]
+person_id = "participant-SYN-binding-cap"
+eligible = true
+sessions = [{ activity = "voluntary_job_search", completed = 4, minutes_each = 240 }]
+additional_cost_gbp = "0.00"

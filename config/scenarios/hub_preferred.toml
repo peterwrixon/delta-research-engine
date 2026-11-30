@@ -1,0 +1,17 @@
+id = "hub-preferred"
+mode = "hub"
+status = "illustrative"
+source = "DELTA_Child_Adequacy_and_Hub_Payments.md#3. A Hub payment the participant can keep"
+
+[hub]
+session_rate_gbp = "15.00"
+session_minutes = 240
+max_sessions_per_ap = 10
+payment_limit_gbp = "150.00"
+uc = "disregard"
+benefit_cap = "disregard"
+ctr = "disregard"
+income_tax = "exempt"
+national_insurance = "exempt"
+expenses = "full_actual"
+spending = "unrestricted"

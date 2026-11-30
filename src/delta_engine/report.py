@@ -15,8 +15,9 @@ def gbp(pence):
 def award_columns(award):
     columns = asdict(award)
     del columns["housing"]
+    del columns["hub"]
     decisions = {key: columns.pop(key) for key in ("allowance_basis", "specialist_decision")}
-    columns.update(claimant_payable_cash=award.claimant_payable_cash,
+    columns.update(claimant_payable_cash=award.claimant_payable_cash, payable_uc=award.payable_uc,
                    dwp_direct_transfer=award.dwp_direct_transfer)
     return {**decisions, **{f"{k}_gbp": gbp(v) for k, v in columns.items()}}
 
@@ -25,6 +26,7 @@ def compare(cases, rules, vintage, policy, scenario):
     rows, traces = [], []
     cases = tuple(cases)
     includes_rent = any(case.household.eligible_housing for case in cases)
+    includes_hub = any(case.household.participant for case in cases)
     for case in cases:
         h = case.household
         current = calculate(h, rules)
@@ -38,6 +40,10 @@ def compare(cases, rules, vintage, policy, scenario):
                    eligible_attributable_childcare_gbp=gbp(h.childcare.eligible_attributable if h.childcare else 0))
         housing = h.eligible_housing
         rent = housing.rent if housing else 0
+        unresolved_ctr = policy.hub and policy.hub.ctr == "unknown" and alternative.hub.gross > 0
+        if includes_hub:
+            row["participant_id"] = h.participant.person_id if h.participant else ""
+            row["net_gain_unresolved_reason"] = "applicable local CTR treatment unknown" if unresolved_ctr else ""
         if includes_rent:
             row.update(tenure=housing.tenure if housing else "none", actual_rent_gbp=gbp(rent),
                        eligible_liability_gbp=gbp(housing.liability if housing else 0),
@@ -45,25 +51,39 @@ def compare(cases, rules, vintage, policy, scenario):
         for side, award, side_policy in (("current", current, Policy()), ("scenario", alternative, policy)):
             row.update({f"{side}_{k}": v for k, v in award_columns(award).items()})
             without = calculate(replace(h, childcare=None), rules, side_policy) if h.childcare else award
-            increase = award.dwp_direct_transfer - without.dwp_direct_transfer
-            row[f"{side}_payable_uc_without_childcare_gbp"] = gbp(without.dwp_direct_transfer)
+            increase = award.payable_uc - without.payable_uc
+            row[f"{side}_payable_uc_without_childcare_gbp"] = gbp(without.payable_uc)
             row[f"{side}_payable_uc_increase_from_childcare_gbp"] = gbp(increase)
             row[f"{side}_childcare_bill_less_payable_uc_increase_gbp"] = gbp(bill - increase)
+            if includes_hub:
+                row[f"{side}_qualifying_sessions"] = str(award.hub.qualifying_sessions)
+                row[f"{side}_sessions_within_frequency"] = str(award.hub.sessions_within_frequency)
+                for key, value in (("hub_payment", award.hub.gross), ("expense_reimbursement", award.hub.reimbursement),
+                                   ("participation_cost", award.hub.cost), ("landlord_payment", award.housing.landlord_payment)):
+                    row[f"{side}_{key}_gbp"] = gbp(value)
             if includes_rent:
                 amounts = award.housing
                 rent_due = rent - amounts.landlord_payment
-                resources = h.earnings + award.claimant_payable_cash + amounts.relief - rent_due
+                resources = (h.earnings + award.claimant_payable_cash + amounts.relief - rent_due
+                             + award.hub.gross + award.hub.reimbursement - award.hub.cost)
                 for key, value in (("housing_element", amounts.element), ("size_reduction", amounts.size_reduction),
                                    ("shortfall_before_relief", rent - amounts.element), ("relief_paid", amounts.relief),
                                    ("landlord_payment", amounts.landlord_payment), ("rent_due_from_claimant", rent_due),
                                    ("resources_after_rent", resources)):
                     row[f"{side}_{key}_gbp"] = gbp(value)
                 row[f"{side}_monthly_ceiling_gbp"] = "" if amounts.ceiling is None else gbp(amounts.ceiling)
+                if side == "scenario" and unresolved_ctr:
+                    row[f"{side}_resources_after_rent_gbp"] = None
+        relief_change = alternative.housing.relief - current.housing.relief
+        known_gain = (alternative.dwp_direct_transfer - current.dwp_direct_transfer + relief_change
+                      - (alternative.hub.cost - current.hub.cost))
+        final_gain = None if unresolved_ctr else gbp(known_gain)
+        if includes_hub:
+            row["delta_resources_before_ctr_gbp"] = gbp(known_gain)
+            row["delta_household_resources_gbp"] = final_gain
         if includes_rent:
-            relief_change = alternative.housing.relief - current.housing.relief
             row["delta_relief_paid_gbp"] = gbp(relief_change)
-            row["delta_resources_after_rent_gbp"] = gbp(alternative.dwp_direct_transfer
-                                                       - current.dwp_direct_transfer + relief_change)
+            row["delta_resources_after_rent_gbp"] = final_gain
         for name in ("entitlement", "claimant_payable_cash", "dwp_direct_transfer"):
             row[f"delta_{name}_gbp"] = gbp(getattr(alternative, name) - getattr(current, name))
         rows.append(row)
@@ -94,24 +114,42 @@ def compare(cases, rules, vintage, policy, scenario):
             traces[-1]["current_ceiling_source"] = "statutory.monthly_lha"
             traces[-1]["scenario_ceiling_source"] = ("scenario.amount_gbp" if policy.mode == "private_ceiling"
                                                     else "statutory.monthly_lha")
+        if h.participant:
+            traces[-1]["hub_mechanism"] = "HUB-01"
+            traces[-1]["hub_evidence"] = "evidence.hub_context"
+            traces[-1]["synthetic_cap_uc_ceiling_gbp"] = (
+                gbp(h.synthetic_uc_ceiling) if h.synthetic_uc_ceiling is not None else None)
     return rows, traces
 
 
-def housing_ledger(rows):
-    """Components, AP transfers and the rent still due are distinct accounting lines."""
+def component_ledger(rows):
+    """Keep award components, payer transfers and household expenses on separate lines."""
     ledger = []
     for r in rows:
-        if r.get("tenure", "none") == "none":
+        housing = r.get("tenure", "none") != "none"
+        person = r.get("participant_id")
+        if not housing and not person:
             continue
+        lines = [("award component", "standard allowance", "", "", "standard_element"),
+                 ("AP transfer", "UC to claimant", "DWP", "claimant", "claimant_payable_cash"),
+                 ("AP transfer", "managed UC to landlord", "DWP", "landlord", "landlord_payment")]
+        if housing:
+            lines.extend([("award component", "housing element", "", "", "housing_element"),
+                          ("AP transfer", "separate rent relief", r["relief_payer"], "claimant", "relief_paid"),
+                          ("liability", "outstanding rent", "claimant", "landlord", "rent_due_from_claimant")])
+        if person:
+            for item, key in (("child element", "child_element"), ("childcare element", "childcare_element"),
+                              ("LCWRA element", "lcwra_element"), ("carer element", "carer_element")):
+                if any(r[f"{side}_{key}_gbp"] != "0.00" for side in ("current", "scenario")):
+                    lines.append(("award component", item, "", "", key))
+            lines.extend([("award deduction", "earnings reduction", "", "", "earnings_reduction"),
+                          ("award deduction", "Hub income offset", "", "", "hub_uc_offset"),
+                          ("award deduction", "household benefit cap", "", "", "benefit_cap_reduction"),
+                          ("AP transfer", "unrestricted Hub payment", "DWP", person, "hub_payment"),
+                          ("AP transfer", "participation expense reimbursement", "DWP", person, "expense_reimbursement"),
+                          ("participation expense", "additional actual cost", person, "provider", "participation_cost")])
         for side in ("current", "scenario"):
-            for kind, item, payer, payee, key in (
-                ("award component", "standard allowance", "", "", "standard_element"),
-                ("award component", "housing element", "", "", "housing_element"),
-                ("AP transfer", "UC to claimant", "DWP", "claimant", "claimant_payable_cash"),
-                ("AP transfer", "managed UC to landlord", "DWP", "landlord", "landlord_payment"),
-                ("AP transfer", "separate rent relief", r["relief_payer"], "claimant", "relief_paid"),
-                ("liability", "outstanding rent", "claimant", "landlord", "rent_due_from_claimant"),
-            ):
+            for kind, item, payer, payee, key in lines:
                 ledger.append({**{k: r[k] for k in ("case_id", "unit_id", "ap_start", "ap_end", "scenario")},
                                "side": side, "kind": kind, "item": item, "payer": payer, "payee": payee,
                                "amount_gbp": r[f"{side}_{key}_gbp"]})
@@ -129,7 +167,7 @@ def csv_report(rows):
 def comparison_report(rows):
     lines = ["# Modelled case-period transfers", "",
              f"{rows[0]['vintage']} · {rows[0]['scenario']} · illustrative scenario · GBP per AP", "",
-             "DWP direct transfer includes UC paid to the claimant and any UC paid to the landlord. "
+             "DWP direct transfer includes UC to each payee and any separate Hub payment and expense reimbursement. "
              "The change is the scenario DWP direct "
              "transfer less the current-law transfer for the same unit and period.", "",
              "| Case | Unit | Assessment period | Earnings | Current award | Scenario award | DWP change |",
@@ -162,7 +200,7 @@ def comparison_report(rows):
             for side, policy_label in (("current", "Current law"), ("scenario", r["scenario"])):
                 lines.append(f"| {r['case_id']} | {policy_label} | {r['assessed_earnings_gbp']} | {r['childcare_paid_gbp']} | "
                              f"{r[side + '_payable_uc_without_childcare_gbp']} | "
-                             f"{r[side + '_dwp_direct_transfer_gbp']} | "
+                             f"{r[side + '_payable_uc_gbp']} | "
                              f"{r[side + '_payable_uc_increase_from_childcare_gbp']} | "
                              f"{r[side + '_childcare_bill_less_payable_uc_increase_gbp']} |")
     if "tenure" in rows[0]:
@@ -176,6 +214,17 @@ def comparison_report(rows):
                     amounts = [r[f"{side}_{k}_gbp"] for k in ("housing_element", "shortfall_before_relief",
                                "claimant_payable_cash", "landlord_payment", "rent_due_from_claimant")]
                     cells = [r["case_id"], label, r["actual_rent_gbp"], *amounts, r["relief_payer"],
-                             r[f"{side}_relief_paid_gbp"], r[f"{side}_resources_after_rent_gbp"]]
+                             r[f"{side}_relief_paid_gbp"], r[f"{side}_resources_after_rent_gbp"] or "Unresolved"]
                     lines.append("| " + " | ".join(cells) + " |")
+    if "participant_id" in rows[0]:
+        lines.extend(["", "### Hub payments and household resources (GBP per AP)", "",
+                      "| Case | Hub paid | UC change | Reimbursement | Additional cost | Total scenario DWP | Net household gain |",
+                      "|---|---:|---:|---:|---:|---:|---:|"])
+        for r in rows:
+            if r["participant_id"]:
+                cells = [r[k] for k in ("case_id", "scenario_hub_payment_gbp", "delta_entitlement_gbp",
+                         "scenario_expense_reimbursement_gbp", "scenario_participation_cost_gbp",
+                         "scenario_dwp_direct_transfer_gbp")]
+                cells.append(r["delta_household_resources_gbp"] or r["net_gain_unresolved_reason"])
+                lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
