@@ -1,5 +1,6 @@
 """Generate current CLI bundles before opening any reviewer comparison data."""
 
+from collections import defaultdict
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -89,20 +90,50 @@ def cash(row, side, has_housing, has_hub):
     return receipts, receipts + landlord + relief - expense, hub
 
 
+def check_ledger(lines, expected_items, reported_total, control, review):
+    """Total the observed DWP transfers before matching rows to expected payment items."""
+    total = Decimal(0)
+    by_item = {}
+    for line in lines:
+        if line["kind"] == "AP transfer" and line["payer"] == "DWP":
+            total += Decimal(line["amount_gbp"])
+        item = line["item"]
+        if item in by_item:
+            review.invalid.append(dict(check=control, reason="duplicate ledger item", item=item))
+        by_item[item] = line
+        if line["kind"] in ("AP transfer", "participation expense") and item not in expected_items:
+            review.invalid.append(
+                dict(
+                    check=control,
+                    reason="unexpected payment row",
+                    item=item,
+                    payer=line["payer"],
+                    payee=line["payee"],
+                    amount_gbp=line["amount_gbp"],
+                )
+            )
+    review.number(control + "/DWP ledger total", total, reported_total)
+    return by_item
+
+
 def payees(runs, out, review):
     """Reconcile each payer/payee entry with the engine row, including nonzero sensitivities."""
     report = []
     for name, rows in runs.items():
         dest = out / "runs" / name / "component_ledger.csv"
-        ledger = {}
+        ledger = defaultdict(list)
         if dest.exists():
             for line in csv_rows(dest.read_bytes()):
-                key = (line["case_id"], line["side"], line["item"])
+                cid, side = line["case_id"], line["side"]
                 require(
-                    key not in ledger and line["case_id"] in rows,
-                    f"{name}: duplicate or unknown ledger key {key}",
+                    cid in rows and side in ("current", "scenario"),
+                    f"{name}: unknown ledger case or side {cid}/{side}",
                 )
-                ledger[key] = line
+                require(
+                    all(line[k] == rows[cid][k] for k in ("unit_id", "ap_start", "ap_end", "scenario")),
+                    f"{name}/{cid}/{side}/{line['item']}: ledger unit, AP or policy mismatch",
+                )
+                ledger[cid, side].append(line)
         for cid, r in rows.items():
             rent = r.get("tenure", "none") != "none"
             person = r.get("participant_id")
@@ -120,19 +151,29 @@ def payees(runs, out, review):
                             ("additional actual cost", person, "provider", "participation_cost"),
                         ]
                     )
-                direct = Decimal(0)
+                control = f"{name}/{cid}/{r['ap_start']}..{r['ap_end']}/{r['scenario']}/{side}"
+                reported = r[f"{side}_dwp_direct_transfer_gbp"]
+                lines = ledger[cid, side]
+                if rent or person or lines:
+                    expected_items = {item for item, _, _, _ in entries} if rent or person else set()
+                    by_item = check_ledger(lines, expected_items, reported, control, review)
+                else:
+                    # These fixtures generate no component ledger and pay all UC to the claimant.
+                    review.number(
+                        control + "/claimant total", r[f"{side}_claimant_payable_cash_gbp"], reported
+                    )
                 for item, payer, payee, column in entries:
                     amount = r[f"{side}_{column}_gbp"]
                     if rent or person:
-                        line = ledger[cid, side, item]
+                        require(item in by_item, f"{control}: missing ledger item {item}")
+                        line = by_item[item]
+                        kind = "participation expense" if column == "participation_cost" else "AP transfer"
                         require(
-                            (line["payer"], line["payee"], line["unit_id"], line["ap_start"], line["ap_end"])
-                            == (payer, payee, r["unit_id"], r["ap_start"], r["ap_end"]),
-                            f"{name}/{cid}/{item}: ledger identity",
+                            (line["kind"], line["payer"], line["payee"]) == (kind, payer, payee),
+                            f"{control}/{item}: ledger kind, payer or payee mismatch",
                         )
-                        review.number(f"{name}/{cid}/{side}/{item}", line["amount_gbp"], amount)
-                    if payer == "DWP":
-                        direct += Decimal(amount)
+                        review.number(f"{control}/{item}", line["amount_gbp"], amount)
+                        amount = line["amount_gbp"]
                     report.append(
                         dict(
                             run=name,
@@ -147,9 +188,6 @@ def payees(runs, out, review):
                             amount_gbp=amount,
                         )
                     )
-                review.number(
-                    f"{name}/{cid}/{side}/payer total", direct, r[f"{side}_dwp_direct_transfer_gbp"]
-                )
     for field, expected in (
         ("payable_uc_without_childcare", "1174.90"),
         ("claimant_payable_cash", "424.90"),

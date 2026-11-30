@@ -1,5 +1,6 @@
 """Exercise the reviewer separately from the installed award calculator."""
 
+import csv
 import importlib
 import json
 from pathlib import Path
@@ -112,3 +113,62 @@ def test_historical_byte_change_rejected(reviewer, monkeypatch, tmp_path):
     monkeypatch.setattr(legacy, "ROOT", tmp_path)
     with pytest.raises(ValueError, match="historical byte mismatch"):
         legacy.replay(None, None, manifest, None, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "extra_amounts,ledger_total",
+    [
+        (["1.00"], "485.90"),
+        (["1.00", "-1.00"], "484.90"),
+    ],
+)
+def test_extra_dwp_transfers_fail_checkpoint(reviewer, monkeypatch, tmp_path, extra_amounts, ledger_total):
+    checkpoint = importlib.import_module("checkpoint.__main__")
+    out = tmp_path / "review"
+
+    def generate_with_extra_transfer(directory):
+        runs = reviewer.generate(directory)
+        ledger = directory / "runs/t06-preferred/component_ledger.csv"
+        rows = reviewer.csv_rows(ledger.read_bytes())
+        payment = next(
+            r
+            for r in rows
+            if r["case_id"] == "C06" and r["side"] == "scenario" and r["item"] == "unrestricted Hub payment"
+        )
+        with ledger.open("a", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=payment)
+            for i, amount in enumerate(extra_amounts):
+                writer.writerow(dict(payment, item=f"unexpected transfer {i}", amount_gbp=amount))
+        return runs
+
+    monkeypatch.setattr(checkpoint, "generate", generate_with_extra_transfer)
+    missing = str(tmp_path / "missing")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "checkpoint",
+            "--output",
+            str(out),
+            "--legacy-python",
+            missing,
+            "--evidence",
+            missing,
+            "--sources",
+            missing,
+        ],
+    )
+    assert checkpoint.main() == 1
+    failures = json.loads((out / "numeric-failures.json").read_text())
+    if ledger_total == "484.90":
+        assert failures == []
+    else:
+        assert len(failures) == 1
+        (failure,) = failures
+        assert (failure["actual"], failure["expected"]) == (ledger_total, "484.90")
+        assert all(k in failure["control"] for k in ("C06", "2026-10-01", "hub-preferred", "scenario"))
+    invalid = json.loads((out / "validation-errors.json").read_text())
+    assert [(r["reason"], r["item"], r["amount_gbp"]) for r in invalid] == [
+        ("unexpected payment row", f"unexpected transfer {i}", amount)
+        for i, amount in enumerate(extra_amounts)
+    ]
