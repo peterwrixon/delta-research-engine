@@ -1,0 +1,4 @@
+id = "t08-pause"
+mode = "pause"
+status = "illustrative"
+source = "3D_additional_cases.csv#P2-C01"

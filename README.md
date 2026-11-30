@@ -1,6 +1,6 @@
 # DELTA GB Universal Credit case-period comparator
 
-A local implementation of T01–T06 with the T07 reviewer checkpoint. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
+A local implementation of T01–T08 with the T07 reviewer checkpoint. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
 
 ## Reproduce from the checkout root
 
@@ -190,3 +190,36 @@ uv run --locked pytest -q
 uv run --locked python -m checkpoint --output outputs/t07-repeat
 cmp outputs/t07-review/deterministic-files.json outputs/t07-repeat/deterministic-files.json
 ```
+
+## T08 dated payments, deductions and transition
+
+Run from the private checkout root. The review script invokes the installed `delta-engine payments` CLI for three identity comparisons, seven alternatives and three sensitivities. It also reads each saved event file back through `--verify`. Each output directory contains a household comparison, dated events, period awards, cumulative cutoffs, status, input provenance and an output digest manifest.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+uv run --locked pytest -q
+uv run --locked python -m checkpoint --output outputs/t07-before-t08
+sh scripts/review_t08.sh outputs/t08-review
+sh scripts/review_t08.sh outputs/t08-repeat
+diff -r outputs/t08-review outputs/t08-repeat
+```
+
+The T07 command uses the private archives and pinned historical inputs documented above. A single T08 run can also use alternate fixture and policy TOML paths. To reproduce the pause and audit the saved events:
+
+```sh
+uv run --locked delta-engine payments --cases data/fixtures/payments_creditor.toml --scenario config/scenarios/t08/pause.toml --output outputs/t08-review/creditor-pause
+uv run --locked delta-engine payments --cases data/fixtures/payments_creditor.toml --scenario config/scenarios/t08/pause.toml --output outputs/t08-review/creditor-pause --verify
+```
+
+**P2-C01.** The comparator collects the scheduled payment in the first AP and the hardship option collects in the second. Collection is the least of the configured amount due, the debt outstanding and payable UC. Uncollected debt carries forward. The fixture assumes one external creditor, no new charges, interest or write-off and no later collection beyond the explicit schedule. Both £424.90 ordinary awards come from the C01 household under the dated UC rules. On the synthetic dates of 7 November and 7 December the claimant’s cash changes by +£30 and −£30. Each arm settles £849.80 of UC as £819.80 to the claimant and £30 to the creditor. The £20 sensitivity changes both debt and collection due. Priority, exceptions and recovery of DWP’s own advances require separate rules.
+
+**P2-C03.** C03 supplies the £400 eligible bill, 30 October parent payment and household facts. The calculated childcare element is £340. Ordinary UC with and without the bill is £964.34 and £624.34. The cost less the increase in payable UC is £60. The early option pays a first instalment of the awarded UC on 31 October and the balance on 7 November. Moving the instalment to 1 November changes October cash. The grant option adds £60 on 7 November, with full retention assumed and a separate event. Under provider routing the alternative explicitly assumes the unpaid invoice qualifies, the provider accepts delayed payment, and DWP can credit it on 7 November. The parent owes £60 that evening and pays it on 8 November. Both arms then have £564.34 of cash from UC after settling the invoice. The fixture models no recoverable childcare advance. The optional `portion_gbp` field selects a smaller early instalment or provider credit. `--base-cases` accepts a C01 or C03 household file for changing the underlying facts.
+
+**P2-C08.** One existing and one new claimant share the same synthetic ordinary award and payment date in every AP. The unprotected comparator also uses that ordinary reform award. Only the existing recipient can receive the difference between their old reference and first ordinary award. Continued protection retains that monthly amount until a terminating event. Erosion reduces it by each positive change in ordinary award, floored at zero, with no increase or reinstatement on a later fall. Expiry applies from the specified AP start. The `on_change` assumption can continue, terminate permanently, or withhold the affected supplement and total as unresolved. Cumulative totals that include an unknown payment also remain unresolved. The matched new claimant and known ordinary transfers remain observable.
+
+The standard reference is £660. With ordinary awards of £600, £620, £670 and £610, the erosion supplement is £60, £40, £0 and £0. Under continued protection the existing recipient receives £60 until the February circumstances change. Under the expiry option the first unprotected AP is December. A separate regression uses the £700 reference and ordinary awards of £650, £680 and £710. This is an illustration of DELTA transition choices. Statutory managed migration, a three-child or disabled-child ordinary award and a priced child basket require different evidence and T09/T10 or founder decisions.
+
+**Reading a bundle.** Monetary calculations use integer pence. `periods.csv` assigns each ordinary entitlement and all associated transfers to its earning AP. `cutoffs.csv` compares both arms at the same end-of-day cutoffs, including AP end, every event date and the day before ordinary settlement. Net claimant cash is cash received less the parent’s invoice payments in this comparison. Earnings and pre-existing household bank balances are outside that cash measure. An invoice issue is a dated liability entry and has no cash effect. `events.csv` identifies each payer, payee, purpose, earning AP, cash or liability date and any balance movement. The audit sums the actual transfer rows by payer and rejects missing, duplicate, unexpected, misdated, rerouted and offsetting entries.
+
+**Evidence and review scope.** The Stage 3 Pass 3 locators are `3D_additional_cases.csv#P2-C01`, `#P2-C03` and `#P2-C08`, `3D_household_cases.csv#C01` and `#C03`, and `3C_parameter_options.csv#TR-1` through `#TR-3`. The P3-H GB UC household comparator and Stage 4A backlog T08 distinguish award, payee, date and balance. The ordinary award uses the existing 2026/27 GB inputs. The settlement dates, collection authority, invoice terms and protection schedules are explicitly synthetic. `status.json` records each inherited T07 disposition alongside the narrower T08 result. National totals remain null because representative GB population inputs are unavailable. External assurance, statutory delivery and publication approval remain pending.

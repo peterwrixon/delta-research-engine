@@ -1,0 +1,6 @@
+id = "t08-grant"
+mode = "grant"
+status = "illustrative"
+source = "3D_additional_cases.csv#P2-C03"
+grant_gbp = "60.00"
+retention = "full"

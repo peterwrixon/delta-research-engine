@@ -1,0 +1,6 @@
+case_id = "P2-C03"
+source = "3D_additional_cases.csv#P2-C03"
+base_case = "C03"
+provider = "childcare-provider-01"
+invoice_date = 2026-10-29
+payment_date = 2026-11-07

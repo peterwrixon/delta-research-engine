@@ -1,51 +1,19 @@
 """Local checkout CLI. Write each result bundle as one directory."""
 
 import argparse
-from datetime import date
-import hashlib
 import json
 from pathlib import Path
-import tempfile
 import tomllib
 
+from .bundle import code_fingerprint, digest, json_text, publish, require_checkout
+from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
 from .report import compare, comparison_report, component_ledger, csv_report
 
 
-def json_text(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, default=date.isoformat) + "\n"
-
-
-def digest(raw):
-    return hashlib.sha256(raw).hexdigest()
-
-
-def publish(directory, files):
-    directory.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=directory.parent) as temp:
-        staging = Path(temp) / "bundle"
-        staging.mkdir()
-        for name, raw in files.items():
-            (staging / name).write_bytes(raw)
-        if not directory.exists():
-            try:
-                staging.rename(directory)
-                return
-            except OSError:
-                if not directory.exists():
-                    raise
-        if (directory.is_dir() and {p.name for p in directory.iterdir()} == files.keys()
-                and all((directory / name).is_file() and (directory / name).read_bytes() == raw
-                        for name, raw in files.items())):
-            return
-        raise ValueError(f"output already exists with different contents: {directory}; choose a new output directory")
-
-
 def run(case_path, scenario_path, output, root):
-    if Path(__file__).resolve().parent != (root / "src/delta_engine").resolve():
-        raise ValueError("installed delta-engine belongs to a different checkout; "
-                         "run uv sync --locked and use this checkout's executable")
+    require_checkout(root)
     # Hash the same bytes we parse. Input paths are caller-local and may change between runs.
     paths = {"cases": case_path, "scenario": scenario_path, "rules": root / "data/rules/gb-2026-27.json",
              "evidence": root / "data/evidence.json", "lock": root / "uv.lock"}
@@ -58,8 +26,7 @@ def run(case_path, scenario_path, output, root):
     rules = read_rules(statutory)
     policy = read_policy(scenario)
     rows, traces = compare(cases, rules, statutory["vintage"], policy, scenario)
-    code = {str(p.relative_to(root)): digest(p.read_bytes()) for p in
-            [root / "pyproject.toml", root / ".python-version", *sorted((root / "src/delta_engine").glob("*.py"))]}
+    code = code_fingerprint(root)
     status = {"measure": "modelled case-period transfers", "independent_assurance": "pending",
               "national_dwp_transfer": national_transfer(), "case_periods": len(rows),
               "scenario": scenario["id"], "scenario_status": scenario["status"]}
@@ -123,7 +90,14 @@ def run(case_path, scenario_path, output, root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="delta-engine")
-    command = parser.add_subparsers(dest="command", required=True).add_parser("compare")
+    commands = parser.add_subparsers(dest="command", required=True)
+    dated = commands.add_parser("payments", help="compare dated T08 payments and balances")
+    dated.add_argument("--cases", type=Path, required=True)
+    dated.add_argument("--scenario", type=Path, required=True)
+    dated.add_argument("--base-cases", type=Path, help="override the accepted C01 or C03 household file")
+    dated.add_argument("--output", type=Path, required=True)
+    dated.add_argument("--verify", action="store_true", help="audit an existing bundle against its inputs")
+    command = commands.add_parser("compare")
     command.add_argument("--cases", type=Path, required=True)
     command.add_argument("--scenario", type=Path, required=True)
     command.add_argument("--output", type=Path, required=True)
@@ -131,6 +105,12 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "payments":
+            root = Path.cwd()
+            require_checkout(root)
+            status = run_payments(args, root)
+            print(f"{status['case_id']} {status['scenario']} in {args.output}")
+            return
         status = run(args.cases, args.scenario, args.output, Path.cwd())
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.exit(2, f"delta-engine: {exc}\n")

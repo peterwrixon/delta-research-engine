@@ -1,0 +1,5 @@
+id = "t08-early"
+mode = "early"
+status = "illustrative"
+source = "3D_additional_cases.csv#P2-C03"
+early_date = 2026-10-31
