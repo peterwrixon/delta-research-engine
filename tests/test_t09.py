@@ -190,6 +190,44 @@ def test_two_period_payroll(tmp_path, delayed, assessed, awards):
     assert "2026-11-30" in nov["provision_sources"]["REG-closing"]["url"]
 
 
+def payroll_override(tmp_path, old, new, *, change_october=False, separate_unit=False):
+    text = CASES.with_name("payroll_t09.toml").read_text()
+    schedule = text.split("[common.provision]\n", 1)[1].split("[[case]]", 1)[0]
+    assert schedule.count(old) == 1
+    if change_october:
+        text = text.replace(old, new)
+    else:
+        schedule = schedule.replace(old, new)
+    if separate_unit:
+        text = text.replace('case_id = "T09-payroll-nov"\nunit_id = "synthetic-payroll"',
+                            'case_id = "T09-payroll-nov"\nunit_id = "second-unit"')
+    path = tmp_path / "override.toml"
+    path.write_text(text + "\n[case.provision]\n" + schedule)
+    return path
+
+
+@pytest.mark.parametrize("old,new,change_october", [
+    ("dwp_received_rti_on = 2026-10-31", "dwp_received_rti_on = 2026-11-01", False),
+    ("dwp_received_rti_on = 2026-10-31", "dwp_received_rti_on = 2026-11-01", True),
+    ("received_on = 2026-10-31", "received_on = 2026-11-01", False),
+    ('net_gbp = "300"', 'net_gbp = "300.01"', False),
+], ids=["double-counted", "missed", "wage-date", "amount"])
+def test_conflicting_payroll_reference_fails_before_publish(tmp_path, old, new, change_october):
+    path = payroll_override(tmp_path, old, new, change_october=change_october)
+    out = tmp_path / "bundle"
+    result = invoke(path, out, check=False)
+    assert result.returncode == 2
+    assert "synthetic-payroll" in result.stderr and "oct-last" in result.stderr
+    assert not out.exists()
+
+
+def test_payroll_reference_is_local_to_benefit_unit(tmp_path):
+    path = payroll_override(tmp_path, 'net_gbp = "300"', 'net_gbp = "301"', separate_unit=True)
+    out = tmp_path / "bundle"
+    invoke(path, out)
+    assert {r["unit_id"] for r in records(out / "cases.csv")} == {"synthetic-payroll", "second-unit"}
+
+
 def test_floor_rounding_locator(bundle):
     trace = next(t for t in json.loads((bundle / "provenance.json").read_text())["traces"]
                  if t["result"]["case_id"] == "T09-floor")

@@ -287,6 +287,16 @@ def read_cases(data):
         raise ValueError("duplicate case_id")
     if len({(c.unit_id, c.household.ap_start) for c in cases}) != len(cases):
         raise ValueError("duplicate unit and AP")
+    payments_by_unit_ref = {}
+    for case in cases:
+        provision = case.household.provision
+        if provision is None or not isinstance(provision.facts, Payroll):
+            continue
+        for payment in provision.facts.payments:
+            key = (case.unit_id, payment.reference)
+            if payments_by_unit_ref.setdefault(key, payment) != payment:
+                raise ValueError(f"conflicting payroll record for unit {case.unit_id!r}, "
+                                 f"payment reference {payment.reference!r}")
     person_periods = [(c.household.participant.person_id, c.household.ap_start)
                       for c in cases if c.household.participant]
     if len(set(person_periods)) != len(person_periods):
