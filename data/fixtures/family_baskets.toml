@@ -18,10 +18,16 @@ comparisons = ["identity"]
 
 [[case]]
 id = "P3-HH-06"
-comparisons = ["identity", "integrated", "priced-family", "visible-plus-top-up", "lower-payment", "higher-price", "fixed-top-up", "recalculated-top-up"]
+comparisons = ["identity", "integrated", "priced-family", "visible-plus-top-up", "lower-payment", "higher-price", "fixed-top-up", "recalculated-at-reference-prices", "recalculated-top-up"]
+
+[[case]]
+id = "T10-disability-support"
+disability_addition_gbp = "20"
+comparisons = ["recalculated-at-reference-prices"]
 
 [[case]]
 id = "T10-uncovered-rent"
+comparisons = ["identity", "recalculated-at-reference-prices"]
 uncovered_rent_gbp = "25"
 
 [[case]]

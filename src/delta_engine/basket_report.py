@@ -59,7 +59,8 @@ def parent_report(rows, windows):
             lines.append("| " + " | ".join(cells) + " |")
     lines += ["", "Changes compare each family with separate child provision at reference prices. "
               "DWP funds any child supplement or top-up. HMRC pays Child Benefit once. The benchmark-priced "
-              "supplement and the visible child amount plus the matched top-up close the reference gap by construction.",
+              "supplement and the visible child amount plus the matched top-up close the P3-HH-06 gap by construction. "
+              "A disability payment adds to the parent’s receipts. Uncovered rent remains a separate bill.",
               "", "The daily shoe examples assume one weekly Child Benefit receipt, available before purchase if it "
               "arrives that day, and no other cash movements in the window. Buying the shoes uses an existing basket provision.",
               "", "Parent consultation, national incidence and child-poverty outcomes require separate evidence."]
@@ -103,7 +104,7 @@ def run_baskets(args, root):
                            "cash_window": cash})
     code = code_fingerprint(root)
     provenance = {
-        "formula_version": "matched-family-budget/1", "input_sha256": {k: digest(v) for k, v in raw.items()},
+        "formula_version": "matched-family-budget/2", "input_sha256": {k: digest(v) for k, v in raw.items()},
         "code_file_sha256": code, "sha256_code_fingerprint": digest(json_text(code).encode()),
         "benchmark_and_prices": prices, "statutory_child_records": {k: statutory["records"][k] for k in ("A-005", "A-023")},
         "statutory_sources": {k: evidence["sources"][k] for k in ("REG", "RATES", "KIDS")},
@@ -116,6 +117,9 @@ def run_baskets(args, root):
         "figure_disposition": "P3-F-032: downgrade to explicit sensitivity / reproduce fixture only",
         "units": "GBP/week unless explicitly monthly, a unit price, or a dated cash-window amount",
         "rounding": "Round each extended line to nearest penny, half up, after multiplying quantity and annual frequency / 52.",
+        "ordinary_top_up": "Take the repriced within-aggregate family basket less the matched adult benchmark, "
+                           "ordinary child elements and external Child Benefit, with a minimum of zero. "
+                           "Other receipts, separate bills and exceptional needs enter the affordability comparison.",
         "perimeter": "Subtract actual uncovered rent, net council tax, net water and childcare cost once. "
                      "List childcare reimbursement separately as cash. The published aggregate includes other housing costs.",
         "item_coverage": "Within-aggregate lines are credited at reference prices. Carry the unitemised balance unchanged. "

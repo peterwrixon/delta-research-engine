@@ -66,7 +66,7 @@ def family_cases(data, scenarios):
 def price_basket(f, catalog, benchmark, overrides):
     """Hold the unitemised part of the published basket fixed when an explicit price changes."""
     require(isinstance(overrides, dict) and not overrides.keys() - set(f["items"]), "unknown price override")
-    subtotal = included = 0
+    subtotal = included = repriced_included = 0
     missing, lines = [], []
     for item_id in f["items"]:
         require(item_id in catalog, f"unknown basket item {item_id}")
@@ -83,10 +83,11 @@ def price_basket(f, catalog, benchmark, overrides):
         quantity = count * item["quantity"]
         anchor = optional_money(item["price_gbp"])
         price = pence(overrides[item_id]) if item_id in overrides else anchor
+        amount = None if price is None else weekly(price, quantity, item["frequency"])
         if item["coverage"] == "within aggregate":
             require(anchor is not None, "an item credited against the aggregate requires a reference price")
             included += weekly(anchor, quantity, item["frequency"])
-        amount = None if price is None else weekly(price, quantity, item["frequency"])
+            repriced_included += amount
         if amount is None:
             missing.append(item["name"])
         else:
@@ -97,7 +98,7 @@ def price_basket(f, catalog, benchmark, overrides):
                       "applied_weekly_gbp": gbp(amount)})
     residual = benchmark - included
     require(residual >= 0, "itemised reference amounts exceed the published family total")
-    return subtotal, residual, missing, lines
+    return subtotal, residual, residual + repriced_included, missing, lines
 
 
 def shoe_cash(window, items, benefit, period):
@@ -138,7 +139,7 @@ def evaluate(f, options, prices, child_rate, overrides):
     adult, family = (pence(benchmark[k]) for k in ("adult_gbp", "family_gbp"))
     adult_income = pence(f["hypothetical_adult_income_gbp"])
     require(adult_income == adult, "matched example requires hypothetical income covering the adult basket")
-    subtotal, residual, missing, items = price_basket(f, prices["item"], family, overrides)
+    subtotal, residual, ordinary_need, missing, items = price_basket(f, prices["item"], family, overrides)
     known_need = subtotal + residual
     kids = len(f["children_ages"])
     ordinary = weekly(child_rate, kids, "monthly")
@@ -157,8 +158,7 @@ def evaluate(f, options, prices, child_rate, overrides):
     elif design == "hybrid":
         pay["needs_top_up"] = max(0, supplement - ordinary)
     elif design == "recalculate":
-        pay["needs_top_up"] = (None if missing or maintenance is None else
-                               max(0, known_need - adult_income - sum(base.values()) + sum(costs.values())))
+        pay["needs_top_up"] = max(0, ordinary_need - adult - ordinary - benefit)
     ledger = []
     for key, payer in RECEIPTS.items():
         # The maintenance input is shared on both sides, even if the actual receipt is unknown.
@@ -177,7 +177,7 @@ def evaluate(f, options, prices, child_rate, overrides):
     reference_resources = None if maintenance is None else adult_income + sum(base.values()) - sum(costs.values())
     # Reference prices and the separate statement for the same family, including any additional needs.
     if overrides:
-        ref_subtotal, ref_residual, ref_missing, _ = price_basket(f, prices["item"], family, {})
+        ref_subtotal, ref_residual, _, ref_missing, _ = price_basket(f, prices["item"], family, {})
     else:
         ref_subtotal, ref_residual, ref_missing = subtotal, residual, missing
     reference_gap = (None if ref_missing or reference_resources is None else
@@ -197,7 +197,7 @@ def evaluate(f, options, prices, child_rate, overrides):
                adult_benchmark_gbp=gbp(adult), family_benchmark_gbp=gbp(family), family_increment_gbp=gbp(family - adult),
                **{k + "_gbp": gbp(v) for k, v in pay.items()}, **{k + "_gbp": gbp(v) for k, v in costs.items()},
                priced_items_gbp=gbp(subtotal), unitemised_aggregate_gbp=gbp(residual),
-               known_need_gbp=gbp(known_need), full_need_gbp=None if missing else gbp(known_need),
+               ordinary_basket_need_gbp=gbp(ordinary_need), known_need_gbp=gbp(known_need), full_need_gbp=None if missing else gbp(known_need),
                known_resources_including_baseline_gbp=gbp(known_resources),
                resources_including_baseline_gbp=gbp(resources), comparable_resources_gbp=gbp(comparable),
                shortfall_gbp=gbp(gap), reference_shortfall_gbp=gbp(reference_gap),

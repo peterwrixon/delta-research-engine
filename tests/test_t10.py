@@ -173,15 +173,37 @@ def test_one_input_reaches_report_only_for_exposed_cases(tmp_path, bundle, old, 
     assert expected[0] in (out / "comparison.md").read_text()
 
 
-def test_repriced_top_up_keeps_known_child_lines_if_price_missing(tmp_path):
+def test_recalculation_protects_specialist_cash_and_leaves_rent_outstanding(bundle):
+    rows = results(bundle)
+    option = "recalculated-at-reference-prices"
+    reference = rows[MAIN, option]
+    disability = rows["T10-disability-support", option]
+    rent = rows["T10-uncovered-rent", option]
+    assert [r["needs_top_up_gbp"] for r in (reference, disability, rent)] == ["139.46"] * 3
+    for field in ("resources_including_baseline_gbp", "dwp_child_transfers_gbp"):
+        assert Decimal(disability[field]) - Decimal(reference[field]) == Decimal("20.00")
+        assert rent[field] == reference[field]
+    assert (rent["comparable_resources_gbp"], rent["shortfall_gbp"]) == ("609.94", "25.00")
+    assert rows[MAIN, "recalculated-top-up"]["needs_top_up_gbp"] == "140.46"
+
+
+@pytest.mark.parametrize("price,full_gap", [("unknown", ""), ("9.00", "9.00")])
+def test_additional_need_affects_only_adequacy(tmp_path, price, full_gap):
     facts = variant(tmp_path, CASES, 'id = "T10-unpriced-journey"',
-                    'id = "T10-unpriced-journey"\ncomparisons = ["uncertain-top-up"]')
-    scenario = tmp_path / "option.toml"
-    scenario.write_text(SCENARIO.read_text() + '\n[comparison.uncertain-top-up]\ndesign = "recalculate"\n')
-    run(tmp_path / "out", cases=facts, scenario=scenario)
-    row = results(tmp_path / "out")["T10-unpriced-journey", "uncertain-top-up"]
-    assert (row["needs_top_up_gbp"], row["change_dwp_gbp"], row["visible_child_gbp"], row["child_benefit_gbp"]) == (
-        "", "", "140.28", "44.95")
+                    'id = "T10-unpriced-journey"\ncomparisons = ["recalculated-at-reference-prices"]')
+    prices = variant(tmp_path, PRICES, 'price_gbp = "unknown"', f'price_gbp = "{price}"')
+    run(tmp_path / "out", cases=facts, prices=prices)
+    row = results(tmp_path / "out")["T10-unpriced-journey", "recalculated-at-reference-prices"]
+    assert (row["needs_top_up_gbp"], row["comparable_resources_gbp"], row["shortfall_gbp"]) == (
+        "139.46", "634.94", full_gap)
+
+
+def test_unknown_maintenance_leaves_ordinary_top_up_known(tmp_path):
+    facts = variant(tmp_path, CASES, 'id = "T10-maintenance-unknown"',
+                    'id = "T10-maintenance-unknown"\ncomparisons = ["recalculated-at-reference-prices"]')
+    run(tmp_path / "out", cases=facts)
+    row = results(tmp_path / "out")["T10-maintenance-unknown", "recalculated-at-reference-prices"]
+    assert (row["needs_top_up_gbp"], row["maintenance_received_gbp"], row["shortfall_gbp"]) == ("139.46", "", "")
 
 
 @pytest.mark.parametrize("old,new,reason", [

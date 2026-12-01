@@ -18,6 +18,8 @@ price_set = "higher-shoes"
 [comparison.fixed-top-up]
 design = "hybrid"
 price_set = "higher-shoes"
+[comparison.recalculated-at-reference-prices]
+design = "recalculate"
 [comparison.recalculated-top-up]
 design = "recalculate"
 price_set = "higher-shoes"

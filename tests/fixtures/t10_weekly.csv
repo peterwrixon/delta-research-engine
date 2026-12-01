@@ -8,3 +8,6 @@ P3-HH-06,higher-price,140.28,0.00,0.00,44.95,495.48,140.46,0.00,1.00
 P3-HH-06,fixed-top-up,140.28,0.00,139.46,44.95,634.94,1.00,139.46,-138.46
 P3-HH-06,recalculated-top-up,140.28,0.00,140.46,44.95,635.94,0.00,140.46,-139.46
 T10-uncovered-rent,identity,140.28,0.00,0.00,44.95,470.48,164.46,0.00,0.00
+P3-HH-06,recalculated-at-reference-prices,140.28,0.00,139.46,44.95,634.94,0.00,139.46,-139.46
+T10-disability-support,recalculated-at-reference-prices,140.28,0.00,139.46,44.95,654.94,0.00,139.46,-119.46
+T10-uncovered-rent,recalculated-at-reference-prices,140.28,0.00,139.46,44.95,609.94,25.00,139.46,-139.46
