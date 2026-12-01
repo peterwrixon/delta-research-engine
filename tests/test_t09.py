@@ -87,7 +87,9 @@ def test_frozen_awards_and_all_payees(bundle):
                 ("DWP", "claimant", "61.90"), ("customers", "claimant", "300.00"), ("claimant", "supplier", "100.00")]
     assert rows["T09-cap"]["current_resources_after_rent_gbp"] == "29.42"
     assert rows["T09-cap-grace"]["current_resources_after_rent_gbp"] == "256.90"
+    assert rows["T09-capital-16000.01"]["current_income_condition"] == ""
     unknown = rows["T09-cap-unknown"]
+    assert unknown["current_income_condition"] == "met" and unknown["current_eligibility"] == "unresolved"
     assert unknown["current_before_cap_gbp"] == "1456.90" and unknown["current_resources_after_rent_gbp"] == ""
     assert unknown["current_unresolved_reason"] == "regulation 82 grace period unresolved"
     assert json.loads((bundle / "status.json").read_text())["national_dwp_transfer"] == {
@@ -136,24 +138,65 @@ def test_cap_boundary(tmp_path, rent, uc, cut):
     assert (r["current_payable_uc_gbp"], r["current_benefit_cap_reduction_gbp"]) == (uc, cut)
 
 
-@pytest.mark.parametrize("amount,award", [("424.89", "0.01"), ("424.90", "0.00"), ("424.91", "0.00")])
-def test_maintenance_boundary(tmp_path, amount, award):
+@pytest.mark.parametrize("amount,award,condition,status", [
+    ("424.89", "0.01", "met", "eligible"),
+    ("424.90", "0.00", "failed", "income ineligible"),
+    ("424.91", "0.00", "failed", "income ineligible"),
+])
+def test_maintenance_boundary(tmp_path, amount, award, condition, status):
     path = changed(tmp_path, [(f'{k} = "120.00"', f'{k} = "{amount}"') for k in
                               ("monthly_agreement_gbp", "received_gbp")])
     out = tmp_path / "maintenance"
     invoke(path, out)
-    assert index_rows(out)["T09-maintenance"]["current_payable_uc_gbp"] == award
+    r = index_rows(out)["T09-maintenance"]
+    for side in ("current", "scenario"):
+        assert (r[f"{side}_payable_uc_gbp"], r[f"{side}_income_condition"],
+                r[f"{side}_eligibility"]) == (award, condition, status)
 
 
-def test_ordinary_rti_timing_and_cash_are_independent(tmp_path):
-    old = "received_on = 2026-10-31, dwp_received_rti_on = 2026-10-31"
-    new = "received_on = 2026-10-31, dwp_received_rti_on = 2026-11-01"
-    path = changed(tmp_path, [(old, new)])
-    out = tmp_path / "rti"
+@pytest.mark.parametrize("delayed,assessed,awards", [
+    (False, ["500.00", "400.00"], ["149.90", "204.90"]),
+    (True, ["200.00", "700.00"], ["314.90", "39.90"]),
+])
+def test_two_period_payroll(tmp_path, delayed, assessed, awards):
+    path = CASES.with_name("payroll_t09.toml")
+    if delayed:
+        text = path.read_text()
+        old = "dwp_received_rti_on = 2026-10-31"
+        assert text.count(old) == 1
+        path = tmp_path / "delayed.toml"
+        path.write_text(text.replace(old, "dwp_received_rti_on = 2026-11-01"))
+    out = tmp_path / "payroll"
     invoke(path, out)
-    r = index_rows(out)["T09-payroll"]
-    assert (r["assessed_earnings_gbp"], r["current_other_net_cash_gbp"], r["current_payable_uc_gbp"]) == (
-        "200.00", "500.00", "314.90")
+    rows = sorted(records(out / "cases.csv"), key=lambda r: r["ap_start"])
+    assert [r["ap_start"] for r in rows] == ["2026-10-01", "2026-11-01"]
+    assert {r["unit_id"] for r in rows} == {"synthetic-payroll"}
+    assert [r["assessed_earnings_gbp"] for r in rows] == assessed
+    ledger = records(out / "component_ledger.csv")
+    for side in ("current", "scenario"):
+        assert [r[f"{side}_payable_uc_gbp"] for r in rows] == awards
+        assert [r[f"{side}_other_net_cash_gbp"] for r in rows] == ["500.00", "400.00"]
+        transfers = [e for e in ledger if e["side"] == side and e["kind"] == "AP transfer"]
+        wages = [e for e in transfers if e["payer"] == "employer"]
+        assert sorted((e["ap_start"], e["item"], e["amount_gbp"]) for e in wages) == [
+            ("2026-10-01", "net pay oct-first", "200.00"), ("2026-10-01", "net pay oct-last", "300.00"),
+            ("2026-11-01", "net pay nov", "400.00")]
+        assert sum(Decimal(e["amount_gbp"]) for e in wages) == Decimal("900.00")
+        uc = sorted((e["ap_start"], e["amount_gbp"]) for e in transfers if e["payer"] == "DWP")
+        assert [amt for _, amt in uc] == awards
+        assert sum(Decimal(amt) for _, amt in uc) == Decimal("354.80")
+    traces = json.loads((out / "provenance.json").read_text())["traces"]
+    nov = next(t for t in traces if t["result"]["ap_start"] == "2026-11-01")
+    assert "2026-11-30" in nov["provision_sources"]["REG-closing"]["url"]
+
+
+def test_floor_rounding_locator(bundle):
+    trace = next(t for t in json.loads((bundle / "provenance.json").read_text())["traces"]
+                 if t["result"]["case_id"] == "T09-floor")
+    locators = " ".join(trace["provision_locators"])
+    assert "6(1A)(a)" in locators and "6(1A)(b)" not in locators
+    assert (trace["result"]["current_applied_floor_gbp"], trace["result"]["current_payable_uc_gbp"]) == (
+        "660.00", "61.90")
 
 
 def test_missing_exemption_is_unknown_only_if_it_matters(tmp_path):
@@ -170,6 +213,8 @@ def test_missing_exemption_is_unknown_only_if_it_matters(tmp_path):
 
 @pytest.mark.parametrize("old,new,message", [
     ('partner_net_gbp = "400.00"', '', "partner_net_gbp"),
+    ('ap_start = 2026-10-01\nap_end = 2026-10-31', 'ap_start = 2026-11-01\nap_end = 2026-11-30',
+     "November 2026 for payroll only"),
     ('adults = 2', 'adults = 1', "unsupported adults"),
     ('partner_lcw = false', 'partner_lcw = true', "no LCW"),
     ('fully_assessable_ordinary_gbp = "5999.99"', 'fully_assessable_ordinary_gbp = "5999.999"', "GBP"),

@@ -238,7 +238,8 @@ def read_case(item, common):
     if isinstance(detail, Capital):
         if facts["eligible_throughout"] != "subject_to_capital":
             raise ValueError("capital eligibility must be subject_to_capital")
-    elif facts["eligible_throughout"] is not True:
+    elif facts["eligible_throughout"] is not True and not (
+            provision and facts["eligible_throughout"] == "subject_to_income"):
         raise ValueError("unsupported eligible_throughout: requires true")
     if "nominal_weight" in facts and (type(facts["nominal_weight"]) is not int or facts["nominal_weight"] < 0):
         raise ValueError("nominal_weight requires a non-negative integer")
@@ -273,7 +274,7 @@ def read_case(item, common):
 
 def read_cases(data):
     fields(data, ("common", "case"))
-    fields(data["common"], COMMON_FIELDS, ("external_carers_allowance_received",))
+    fields(data["common"], COMMON_FIELDS, ("external_carers_allowance_received", "provision"))
     if not isinstance(data["case"], list) or not data["case"]:
         raise ValueError("expected at least one case table")
     cases = []
@@ -356,8 +357,11 @@ def read_rules(data):
     housing = HousingRules(percent("A-035", "one_spare_bedroom_percent"), lha["geography"],
                            lha["csv_row"], lha["bedrooms"], pence(lha["value"]))
     oct_rules = data["october_provisions"]
+    payroll = data["november_payroll"]
     provision = ProvisionRules(date.fromisoformat(oct_rules["ap_start"]), date.fromisoformat(oct_rules["ap_end"]),
-                               money("A-004"), money("A-019"), money("A-020"), pence(oct_rules["capital_band_gbp"]),
+                               (date.fromisoformat(payroll["ap_start"]), date.fromisoformat(payroll["ap_end"])),
+                               pence(oct_rules["minimum_payable_gbp"]), money("A-004"), money("A-019"),
+                               money("A-020"), pence(oct_rules["capital_band_gbp"]),
                                money("A-021"), pence(oct_rules["adult_hourly_rate_gbp"]),
                                {"greater_london": money("A-067"), "outside_london": money("A-069")})
     if provision.band_width == 0 or provision.disregard > provision.capital_limit:

@@ -1,0 +1,49 @@
+# One dated pay schedule shared by two full APs of the same synthetic claimant.
+[common]
+jurisdiction = "GB"
+adults = 1
+eligible_throughout = "subject_to_income"
+limited_capability_for_work = false
+eligible_housing = false
+childcare_cost = false
+capital_above_disregard = false
+other_assessed_income = false
+sanction = false
+deductions = false
+specialist_elements = false
+transition = false
+cap_reduction = false
+alternative_routing = false
+timing_changes = "assess_from_provision"
+non_dependants = false
+
+[common.provision]
+kind = "payroll"
+matched_comparison_id = "T09-match-payroll"
+rti_basis = "accurate_no_exception_or_reallocation"
+payments = [
+  { reference = "sep", net_gbp = "100", received_on = 2026-09-30, dwp_received_rti_on = 2026-09-30 },
+  { reference = "oct-first", net_gbp = "200", received_on = 2026-10-01, dwp_received_rti_on = 2026-10-01 },
+  { reference = "oct-last", net_gbp = "300", received_on = 2026-10-31, dwp_received_rti_on = 2026-10-31 },
+  { reference = "nov", net_gbp = "400", received_on = 2026-11-01, dwp_received_rti_on = 2026-11-01 },
+]
+
+[[case]]
+case_id = "T09-payroll"
+unit_id = "synthetic-payroll"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+
+[[case]]
+case_id = "T09-payroll-nov"
+unit_id = "synthetic-payroll"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-11-01
+ap_end = 2026-11-30
+assessed_earnings_gbp = "from_provision"

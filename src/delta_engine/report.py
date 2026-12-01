@@ -62,10 +62,13 @@ def compare(cases, rules, vintage, policy, scenario):
             if award.assessment:
                 a = award.assessment
                 reason = a.cap_unknown if award.entitlement is None else ""
-                status = "unresolved" if reason else "eligible"
                 if not a.capital_eligible:
-                    status = "capital ineligible"
-                values = dict(eligibility=status, unresolved_reason=reason, capital_bands=a.bands,
+                    condition, status = None, "capital ineligible"
+                elif award.before_cap < rules.provision.minimum_payable:
+                    condition, status = "failed", "income ineligible"
+                else:
+                    condition, status = "met", "unresolved" if reason else "eligible"
+                values = dict(eligibility=status, income_condition=condition, unresolved_reason=reason, capital_bands=a.bands,
                               tariff_gbp=gbp(a.tariff) if a.capital_eligible else None,
                               unearned_gbp=gbp(a.unearned), applied_floor_gbp=gbp(a.floor),
                               before_cap_gbp=gbp(award.before_cap),
@@ -144,7 +147,9 @@ def compare(cases, rules, vintage, policy, scenario):
                 claims.append("A-026")
             if isinstance(detail, Cap):
                 claims.extend(("A-027", "A-067" if detail.residence == "greater_london" else "A-069"))
-            traces[-1]["provision_locators"] = ["REG 6(1), 22(1), 36(1)", *LOCATORS[type(detail)]]
+            traces[-1]["provision_locators"] = [
+                "REG 6(1), 17, 22(1), 36(1)", "ACT section 5(2)(b)" if h.adults == 2 else "ACT section 5(1)(b)",
+                *LOCATORS[type(detail)]]
             traces[-1]["cash_by_side"] = {side: [asdict(c) for c in award.assessment.cash]
                                           for side, award in (("current", current), ("scenario", alternative))}
         if housing and housing.tenure == "private":

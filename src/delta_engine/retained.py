@@ -1,4 +1,4 @@
-"""October 2026 retained provision. All amounts are pence for one assessment period."""
+"""Dated retained provision. All amounts are pence for one assessment period."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -61,6 +61,8 @@ class Provision:
 class ProvisionRules:
     start: date
     end: date
+    payroll_period: tuple[date, date]
+    minimum_payable: int
     joint_standard: int
     disregard: int
     capital_limit: int
@@ -103,13 +105,13 @@ class Assessment:
         return sum(-c.amount_pence if c.payer == "claimant" else c.amount_pence for c in self.cash)
 
 
-# Locators apply to the versions and SHA-256 values in the October rules record.
+# Dated statutory sources and their hashes accompany the trace for each AP.
 LOCATORS = {
     Joint: ("22(1)(b), (2); 24(1); 36(1) joint allowance and ordinary child rows",),
     Capital: ("18(1)(a); 46(1); 48; 66(1); 72(1)-(3)", "ACT section 5(1)(a)"),
     Maintenance: ("22(1)(a); 66(1)(d); 73(1)",),
     Cap: ("Schedule 4 paragraph 36(1)-(3); 79(1)-(2); 80(1)-(2); 80A(1)-(3); 81(1)-(3); 82(1)(b), (2)-(3); 83",),
-    Trade: ("54(1); 57(2) steps 1-5; 58(1); 62(1)-(2),(4)-(5); 63; 64; 90(2)(b); 6(1A)(b)",
+    Trade: ("54(1); 57(2) steps 1-5; 58(1); 62(1)-(2),(4)-(5); 63; 64; 90(2)(b); 6(1A)(a)",
             "NMW regulation 4"),
     Payroll: ("54(1); 55(1),(5); 61(2)-(7)",),
 }
@@ -117,8 +119,9 @@ LOCATORS = {
 
 def assess(h, rules):
     f = h.provision.facts
-    if (h.ap_start, h.ap_end) != (rules.start, rules.end):
-        raise ValueError("retained provisions require the verified October 2026 AP")
+    period = (h.ap_start, h.ap_end)
+    if period != (rules.start, rules.end) and not (isinstance(f, Payroll) and period == rules.payroll_period):
+        raise ValueError("retained provisions cover October 2026, with November 2026 for payroll only")
     if isinstance(f, Joint):
         return Assessment(f.claimant_net + f.partner_net, cash=(
             Cash("net employed pay", "claimant employer", "claimant", f.claimant_net),
@@ -142,7 +145,7 @@ def assess(h, rules):
         return Assessment(cap_limit=(annual + 6) // 12, cap_exempt=f.grace == "established",
                           cap_unknown=", ".join(unknown))
     if isinstance(f, Trade):
-        # Reg 6(1A)(b) discards fractional pounds from the reg 90 threshold.
+        # Reg 6(1A)(a) discards fractional pounds from the reg 90 threshold.
         threshold = (rules.hourly_rate * f.hours * 52 // 1200) * 100
         floor = None if f.startup else threshold
         profit = f.receipts - f.expenses

@@ -224,7 +224,7 @@ The standard reference is £660. With ordinary awards of £600, £620, £670 and
 
 **Evidence and review scope.** The Stage 3 Pass 3 locators are `3D_additional_cases.csv#P2-C01`, `#P2-C03` and `#P2-C08`, `3D_household_cases.csv#C01` and `#C03`, and `3C_parameter_options.csv#TR-1` through `#TR-3`. The P3-H GB UC household comparator and Stage 4A backlog T08 distinguish award, payee, date and balance. The ordinary award uses the existing 2026/27 GB inputs. The settlement dates, collection authority, invoice terms and protection schedules are explicitly synthetic. `status.json` records each inherited T07 disposition alongside the narrower T08 result. National totals remain null because representative GB population inputs are unavailable. External assurance, statutory delivery and publication approval remain pending.
 
-## T09 · October earnings and retained provision
+## T09 · Earnings and retained provision
 
 From the checkout root, with the T07 private inputs and historical runtime described above, run the following commands. Use fresh output directories.
 
@@ -241,16 +241,37 @@ sed '/^case_id = "T09-parents"$/,/^\[\[case\]\]$/s/^partner_net_gbp = "400.00"$/
 uv run --locked delta-engine compare --cases outputs/t09-higher-pay.toml --scenario config/scenarios/identity.toml --output outputs/t09-higher-pay
 ```
 
-Each T09 case has a new synthetic ID, a benefit-unit ID and a matched-comparison ID. All amounts below are GBP per October AP. Both sides of the identity comparison receive the same inputs. New profiles support one provision at a time. The earlier illustrative £450 scenario retains its original fixtures and eligibility.
+Each T09 case has a new synthetic ID, a benefit-unit ID and a matched-comparison ID. The original 20 controls cover October 2026. The payroll comparison also covers November for the same claimant. Amounts are GBP per AP. Both sides of the identity comparison receive the same inputs. New profiles support one provision at a time. The earlier illustrative £450 scenario retains its original fixtures and eligibility.
 
 | Provision and inputs | Award and actual cash | Coverage limit |
 |---|---|---|
 | Joint parents aged 30, one qualifying child born in 2019. Both wages received and assessed in the AP. | Maximum 666.97 + 303.94 = 970.91. Combined wages 500 + 400 use one 710 allowance. UC = 970.91 − 104.50 = **866.41**, including when the wages swap. Without child responsibility or LCW, UC = 666.97 − 495 = **171.97**. Increasing only the first couple’s partner pay to 500 gives **811.41**. | Both adults aged 25–65. No housing, childcare, health or caring award. A-017 is the separate housing-inclusive rate and is outside this path. |
 | Single adult, ordinary fully assessable capital. | At 6,000, UC **424.90**. At 6,000.01 and 6,250, one band gives **420.55**. At 6,250.01 two bands give **416.20**. At 16,000, forty bands give **250.90**. At 16,000.01 the ordinary capital condition fails and UC paid is zero. | Capital stock and deemed monthly income produce no AP cash entry. Disregards, notional capital, trusts and transitional protection require separate decisions. |
-| Monthly spousal maintenance under an agreement, fully paid on 15 October. | Former spouse pays 120. UC = 424.90 − 120 = **304.90**. Cash totals **424.90**. A 425 payment floors UC at zero and leaves **425.00** cash. | Full regular monthly payments only. Child maintenance, benefits including Carer’s Allowance, irregular receipts and partial periods need their own classification and timing. |
+| Monthly spousal maintenance under an agreement, fully paid on 15 October. | Former spouse pays 120. UC = 424.90 − 120 = **304.90**. Cash totals **424.90**. With 424.89 received, **0.01** UC meets the income condition. At 424.90 and 424.91, UC is zero and the income condition fails. The 425 control likewise fails and has **425.00** cash. | Full regular monthly payments only. Child maintenance, benefits including Carer’s Allowance, irregular receipts and partial periods need their own classification and timing. |
 | Single childless social renter outside Greater London, 1,200 rent and eligible liability, one spare room, no housing exemption or relief. No other counted benefits or earnings. | Housing = 1,200 − 168 = 1,032. Pre-cap UC **1,456.90**. Annual limit 14,753 ÷ 12 rounds to **1,229.42**. DWP pays this to the claimant, a reduction of 227.48. After 1,200 rent the household has **29.42**. With an established grace period DWP pays **1,456.90**, leaving **256.90**. | Supports both single childless area limits. A-068 and A-070 are preserved family limits. Grace-period history and other passport decisions are supplied facts. When the cap could bind, an unresolved exemption leaves UC, transfers and after-rent resources null with a reason. |
-| Gainfully self-employed adult under all work requirements, 12 determined weekly hours, one trade, zero other deductions and zero appropriate threshold tax/NI. | Customers pay 300 and the claimant pays the supplier 100. Actual profit is **200**. The adult rate 12.71 × 12 × 52 ÷ 12 gives 660.92. Reg 6(1A)(b) gives a whole-pound reg 90 threshold of **660**. The 55% reduction is 363, UC is **61.90**, and resources are **261.90**. In an established start-up AP only the 200 profit is assessed, giving **314.90** UC and **514.90** resources. | Regs 62–64 determinations are inputs. Multiple trades, losses, couples, apprentice rates, nonzero tax/NI and surplus earnings require further implementation. |
-| Ordinary accurately reported employed pay. The DWP receives RTI on the pay dates. | Sep 30 and Nov 1 fall outside October. Oct 1 and Oct 31 pay **200 + 300**. UC = 424.90 − 275 = **149.90**, cash **649.90**. A test moves just the final RTI receipt to Nov 1: assessed earnings become 200, cash wages remain 500 and UC becomes **314.90**. | Dates are synthetic. Net pay is already assessed under reg 55. Incorrect reports, substituted amounts, discretionary reallocation and surplus earnings require determinations. |
+| Gainfully self-employed adult under all work requirements, 12 determined weekly hours, one trade, zero other deductions and zero appropriate threshold tax/NI. | Customers pay 300 and the claimant pays the supplier 100. Actual profit is **200**. The adult rate 12.71 × 12 × 52 ÷ 12 gives 660.92. Reg 6(1A)(a) gives a whole-pound reg 90 threshold of **660**. The 55% reduction is 363, UC is **61.90**, and resources are **261.90**. In an established start-up AP only the 200 profit is assessed, giving **314.90** UC and **514.90** resources. | Regs 62–64 determinations are inputs. Multiple trades, losses, couples, apprentice rates, nonzero tax/NI and surplus earnings require further implementation. |
+| Ordinary employed pay, October and November, one shared wage schedule and no discretionary reallocation. | Timely DWP receipt gives **149.90** October UC on 500 assessed and **204.90** November UC on 400. Moving just the 300 RTI receipt from 31 October to 1 November gives **314.90** on 200 and **39.90** on 700. Each run pays **354.80** UC in total. The employer pays **500** in October and **400** in November in both runs. | Dates are synthetic. Net pay is already assessed under reg 55. Incorrect reports, substituted amounts, discretionary reallocation and surplus earnings require determinations. |
+
+To reproduce the follow-up, use a new output directory. The two-period fixture shares one pay schedule across both APs. The delayed variant changes one DWP receipt date.
+
+```sh
+out=outputs/t09-followup
+cases=data/fixtures/payroll_t09.toml
+policy=config/scenarios/identity.toml
+uv run --locked delta-engine compare --cases data/fixtures/households_t09.toml --scenario "$policy" --output "$out/october"
+uv run --locked delta-engine compare --cases "$cases" --scenario "$policy" --output "$out/timely"
+sed 's/dwp_received_rti_on = 2026-10-31/dwp_received_rti_on = 2026-11-01/' "$cases" > "$out/delayed.toml"
+uv run --locked delta-engine compare --cases "$out/delayed.toml" --scenario "$policy" --output "$out/delayed"
+```
+
+**Eligibility and evidence.** The income condition requires a payable penny after income deductions. The CSV reports the income-test result alongside overall eligibility. Capital above the ordinary limit stops the calculation before the income decision. An unknown cap exemption can leave the final award unresolved even when the income condition is met. The source trace for November payroll uses the 30 November text. [Welfare Reform Act section 5](https://www.legislation.gov.uk/ukpga/2012/5/section/5) · [UC regulation 17](https://www.legislation.gov.uk/uksi/2013/376/regulation/17/2026-10-31) · [November payroll rule](https://www.legislation.gov.uk/uksi/2013/376/regulation/61/2026-11-30).
+
+**Open T09 coverage.** Four household comparisons still need their own fixtures and controls.
+
+- Joint claimants with a housing element and the housing-rate work allowance (A-017).
+- Assessable capital split across partners and tested against the joint capital limit.
+- An excluded income receipt traced through to household cash and its statutory UC treatment.
+- Self-employment receipts and expenses assigned to APs by their individual payment dates.
 
 **Evidence trail.** Follow a case ID from `data/fixtures/households_t09.toml` to `cases.csv`, `component_ledger.csv` and its trace in `provenance.json`. The trace contains the effective facts, statutory claim IDs, provision locators, source hashes and results for both policy sides. For example, T09-capital-6250.01 joins A-019–A-021 to regs 18 and 72 and the Welfare Reform Act capital condition. The 250.01 excess requires two bands of 4.35, an 8.70 deduction and one 416.20 claimant UC payment per side. For joint wages, the employers pay the respective adults and DWP pays UC into the claimant account. The ledger’s award deductions are separate from its payer transfers.
 

@@ -454,6 +454,21 @@
     },
     "capital_band_gbp": "250",
     "adult_hourly_rate_gbp": "12.71",
-    "figure_dispositions_sha256": "233fd1eac5a4c9145a58088442c79eb3c37f23105044588f23340b05c39a91a9"
+    "figure_dispositions_sha256": "233fd1eac5a4c9145a58088442c79eb3c37f23105044588f23340b05c39a91a9",
+    "minimum_payable_gbp": "0.01"
+  },
+  "november_payroll": {
+    "ap_start": "2026-11-01",
+    "ap_end": "2026-11-30",
+    "sources": {
+      "REG-closing": {
+        "url": "https://www.legislation.gov.uk/uksi/2013/376/2026-11-30/data.xml",
+        "sha256": "1b79a367dbb24a6f502d92da93d961ea2c8ff7be8ae8e5e8cbe4b1b32a085194"
+      },
+      "ACT": {
+        "url": "https://www.legislation.gov.uk/ukpga/2012/5/section/5/2026-11-30/data.xml",
+        "sha256": "9b537d93a2d7bc552b0320ec7073d9d894a29c40fb3597f76d047db5d3c09c3b"
+      }
+    }
   }
 }

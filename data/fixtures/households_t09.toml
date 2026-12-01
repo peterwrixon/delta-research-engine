@@ -1,4 +1,4 @@
-# Synthetic October facts. All units are working-age GB claimants throughout the AP,
+# Synthetic October facts. All units meet the ordinary non-financial conditions throughout the AP,
 # subject to the capital test where indicated. No unlisted earnings, capital, benefits
 # or cash. Joint net wages are both paid and assessed in this AP. UC is paid to the
 # household claimant account. Trade facts cover one sole trade with no prior losses,
@@ -6,7 +6,7 @@
 [common]
 jurisdiction = "GB"
 adults = 1
-eligible_throughout = true
+eligible_throughout = "subject_to_income"
 limited_capability_for_work = false
 eligible_housing = false
 childcare_cost = false
