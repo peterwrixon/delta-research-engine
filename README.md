@@ -1,6 +1,6 @@
 # DELTA GB Universal Credit case-period comparator
 
-A local implementation of T01–T09 with the T07 reviewer checkpoint. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
+A local implementation of T01–T10 with the T07 reviewer checkpoint. It compares the same synthetic benefit unit and monthly assessment period (AP) under checked 2026/27 GB rules and one selected scenario. C02a and C02b share a unit ID across consecutive periods.
 
 ## Reproduce from the checkout root
 
@@ -278,3 +278,52 @@ uv run --locked delta-engine compare --cases "$out/delayed.toml" --scenario "$po
 The Stage 4A mapping archive SHA-256 is `51183482156cb1d81eb112f973ba156924ddd8f4fdddf50e3385400c956c9896`. Its UC-01 and WRK-01 records link the 3A rules and 3B figures. The 4A-04 T09 row, 4A-05 assurance plan and P3-H GB comparator govern this slice. The dated rules file preserves upstream IDs, classifications, dispositions, annual cap cells and figure actions. Its additional October source entries identify the opening and closing regulations, the capital condition and the minimum wage rate by URL and SHA-256. The 30 October change to reg 55(2)(b) concerns the section 232 exception. These ordinary wage fixtures contain no such payment. [Opening UC Regulations](https://www.legislation.gov.uk/uksi/2013/376/2026-10-01/data.xml) · [Closing UC Regulations](https://www.legislation.gov.uk/uksi/2013/376/2026-10-31/data.xml) · [Welfare Reform Act section 5](https://www.legislation.gov.uk/ukpga/2012/5/section/5/2026-10-31) · [National Minimum Wage Regulations, regulation 4](https://www.legislation.gov.uk/uksi/2015/621/regulation/4/2026-10-01).
 
 **Reviewer controls.** The joint and capital reference amounts come from the T09 assignment and the dated arithmetic above. The remaining figures are hand-worked synthetic controls. The installed CLI tests read expected values from `tests/fixtures/t09_awards.csv`, separate from the award code, and reconcile every DWP transfer per side. The T07 witnesses and T08 dated payments retain their original controls. The code fingerprint and expanded statutory provenance change for runs made with T09. External legal and analytical assurance remains pending. National DWP transfer remains null with the reason `representative GB population inputs unavailable`.
+
+## T10 · Family baskets and child affordability
+
+In P3-HH-06, integration alone leaves the parent with the same money. The explicit £10 weekly cut lowers family resources by £10. Pricing a supplement to the chosen benchmark, or paying the matched needs top-up, adds £139.46 a week under the stated assumptions.
+
+The installed `baskets` command compares statements, payer transfers and adequacy for one working-age parent in England with children aged three and six. This is a matched benchmark exercise. The full two-child statutory award is outside the checked statutory engine. The fixture assumes both ordinary elements paid in full with no earnings withdrawal, cap reduction or deductions. The £310.25 adult income is hypothetical and already covers the adult basket. It never enters a DWP or HMRC transfer.
+
+| Weekly provision for this family | Visible child line | Inside family award | Needs top-up | External Child Benefit | Money including hypothetical adult income | Costs still to cover |
+|---|---:|---:|---:|---:|---:|---:|
+| Separate | £140.28 | £0 | £0 | £44.95 | £495.48 | £139.46 |
+| Integrated, same payment | £0 | £140.28 | £0 | £44.95 | £495.48 | £139.46 |
+| Benchmark-priced family supplement | £0 | £279.74 | £0 | £44.95 | £634.94 | £0 |
+| Visible child line and needs top-up | £140.28 | £0 | £139.46 | £44.95 | £634.94 | £0 |
+
+**Source to result.** A-023 and A-005 / FIG-A-005 supply child eligibility context and the £303.94 monthly ordinary rate. Two eligible children × £303.94 × 12/52 gives £140.28 per week, rounded after conversion. DWP’s child rate follows the statutory rate table and UC regulations. HMRC pays £27.05 for the eldest child and £17.90 for the other child. Neither amount prices a basket. [DWP 2026/27 rates](https://www.gov.uk/government/publications/benefit-and-pension-rates-2026-to-2027/proposed-benefit-and-pension-rates-2026-to-2027) · [UC regulation 36, October 2026](https://www.legislation.gov.uk/uksi/2013/376/regulation/36/2026-10-31) · [HMRC Child Benefit rates](https://www.gov.uk/child-benefit/what-youll-get).
+
+P2-MIS table 3 gives April 2026 weekly totals of £310.25 and £634.94. The £324.69 family increment includes shared household costs. Both columns exclude rent, childcare, Council Tax and water. The calculation keeps uncovered rent, actual childcare cost and reimbursement, net Council Tax and net water separate. Disability additions and actual maintenance have their own cash lines. The UC-01 parameter options CH-1, CH-2 and CH-3 identify the separate, integrated and protected-floor design families. P3-HH-06 and P3-ADD section 2 supply the worked comparison under MAC-04 / MAC-04.01. P3-N-032 / P3-F-032 retains its scenario-only status. The two zero gaps arise by construction. [JRF/Loughborough, 2026 MIS, table 3](https://www.jrf.org.uk/income-savings-and-debt/a-minimum-income-standard-for-the-united-kingdom-in-2026).
+
+**What is priced.** One shared subscription at the £5.99 monthly price quoted in the September 2026 report gives £1.38 per week. One £60 pair of shoes per year for the primary-school child gives £1.15 per week. The purchase price comes from the addendum’s illustration and the replacement frequency is synthetic. Both amounts are explicit allocations within the benchmark. Reference unit prices allocate the published total. A scenario price override changes the tested cost while holding the rest of that total fixed. The other £632.41 remains at the published aggregate basis. Table 3 gives categories, and the linked household item lists are dated 2024. This exercise does not independently reprice meals, fuel, transport, remaining clothing and other goods or services at April 2026 prices. [CRSP household budget lists](https://www.lboro.ac.uk/research/crsp/minimum-income-standard/household-budgets/).
+
+At the synthetic £112 shoe price the weekly need rises £1. Fixed separate payments leave a £140.46 gap. The fixed top-up leaves £1 outstanding. Recalculating it transfers another £1 from DWP to the parent. With £25 uncovered rent and separate support, the parent has £470.48 on the matched basis and £164.46 still to cover. Cash on the purchase date is a separate result. The Friday example starts Thursday with £20 and assumes no other cash flows through purchase. A £44.95 HMRC receipt on Monday leaves the parent £40 short on Friday, even under the benchmark-matched top-up. If the receipt arrives before Friday’s purchase, £64.95 is available. Missing opening cash or receipt timing leaves the day-specific answer unresolved. The purchase adds no second weekly cost.
+
+**Reproduce from the checkout root.** Use the T07 private inputs and historical runtime documented above. Choose new output directories.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+uv run --locked pytest -q
+uv run --locked python -m checkpoint --output outputs/t10-checkpoint
+sh scripts/review_t08.sh outputs/t10-t08
+policy=config/scenarios/identity.toml
+uv run --locked delta-engine compare --cases data/fixtures/households_t09.toml --scenario "$policy" --output outputs/t10-t09/october
+uv run --locked delta-engine compare --cases data/fixtures/payroll_t09.toml --scenario "$policy" --output outputs/t10-t09/timely
+sed 's/dwp_received_rti_on = 2026-10-31/dwp_received_rti_on = 2026-11-01/' data/fixtures/payroll_t09.toml > outputs/t10-t09/delayed.toml
+uv run --locked delta-engine compare --cases outputs/t10-t09/delayed.toml --scenario "$policy" --output outputs/t10-t09/delayed
+sh scripts/review_t10.sh outputs/t10-review
+sh scripts/review_t10.sh outputs/t10-repeat
+diff -r outputs/t10-review outputs/t10-repeat
+```
+
+For the main comparison alone run:
+
+```sh
+uv run --locked delta-engine baskets --cases data/fixtures/family_baskets.toml --scenario config/scenarios/t10-baskets.toml --prices data/rules/family-basket-2026.toml --output outputs/t10-main
+```
+
+The review script also changes only the weekly cut (£10 to £12), then separately changes only the higher shoe price (£112 to £164). In the payment run the lower-payment household has £483.48. In the price run the fixed top-up leaves £2 outstanding and the recalculated top-up closes that gap. The uncovered-rent control stays fixed in each run. Inspect `comparison.md` for the parent-facing comparison, `cases.csv` for amounts per week, `component_ledger.csv` for reference and scenario amounts by payer, `basket_items.csv` for prices and quantities, and `cash_dates.csv` for dated receipts and bills. `provenance.json` links the input and code hashes, sources, assumptions, designs and case IDs. Independent expected figures live in `tests/fixtures/t10_weekly.csv`.
+
+**Coverage and decisions.** Unpriced additional needs leave the priced subtotal visible and the full affordability gap unresolved. Unknown maintenance withholds total resources and the gap while preserving known receipts. Joint housing-rate work allowances, capital split across partners, excluded income treatment within a full UC award, and dated self-employment receipts and expenses remain open under T09. Parent consultation, national incidence and child-poverty outcomes require separate evidence. The national amount stays null because representative GB population inputs are unavailable. No founder decision was taken. The benchmark, child floor, top-up level and transition policy remain open.

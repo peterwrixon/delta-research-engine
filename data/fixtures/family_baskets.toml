@@ -1,0 +1,67 @@
+[common]
+family = "one working-age parent"
+children_ages = [3, 6]
+nation = "England"
+period = "2026-10"
+source = "3D_additional_cases.csv#P3-HH-06"
+hypothetical_adult_income_gbp = "310.25"
+conditions = "both ordinary elements in full; no taper, cap or deductions"
+maintenance_received_gbp = "0"
+disability_addition_gbp = "0"
+childcare_reimbursement_gbp = "0"
+childcare_cost_gbp = "0"
+uncovered_rent_gbp = "0"
+net_council_tax_gbp = "0"
+net_water_gbp = "0"
+items = ["streaming", "shoes"]
+comparisons = ["identity"]
+
+[[case]]
+id = "P3-HH-06"
+comparisons = ["identity", "integrated", "priced-family", "visible-plus-top-up", "lower-payment", "higher-price", "fixed-top-up", "recalculated-top-up"]
+
+[[case]]
+id = "T10-uncovered-rent"
+uncovered_rent_gbp = "25"
+
+[[case]]
+id = "T10-unpriced-journey"
+items = ["streaming", "shoes", "transport"]
+
+[[case]]
+id = "T10-maintenance-unknown"
+maintenance_received_gbp = "unknown"
+
+[[case]]
+id = "T10-shoes-friday"
+comparisons = ["identity", "visible-plus-top-up"]
+[case.cash_window]
+opens = 2026-10-01
+opening_gbp = "20"
+purchase_on = 2026-10-02
+purchase_item = "shoes"
+other_cash_flows = "none through purchase"
+receipt = "child_benefit"
+receipt_on = 2026-10-05
+
+[[case]]
+id = "T10-shoes-paid-early"
+[case.cash_window]
+opens = 2026-10-01
+opening_gbp = "20"
+purchase_on = 2026-10-02
+purchase_item = "shoes"
+other_cash_flows = "none through purchase"
+receipt = "child_benefit"
+receipt_on = 2026-10-02
+
+[[case]]
+id = "T10-shoes-date-unknown"
+[case.cash_window]
+opens = 2026-10-01
+opening_gbp = "20"
+purchase_on = 2026-10-02
+purchase_item = "shoes"
+other_cash_flows = "none through purchase"
+receipt = "child_benefit"
+receipt_on = "unknown"

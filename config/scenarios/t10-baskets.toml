@@ -1,0 +1,23 @@
+[price_sets.higher-shoes]
+shoes = "112"
+
+[comparison.identity]
+design = "separate"
+[comparison.integrated]
+design = "integrated"
+[comparison.priced-family]
+design = "supplement"
+[comparison.visible-plus-top-up]
+design = "hybrid"
+[comparison.lower-payment]
+design = "integrated"
+weekly_cut_gbp = "10"
+[comparison.higher-price]
+design = "separate"
+price_set = "higher-shoes"
+[comparison.fixed-top-up]
+design = "hybrid"
+price_set = "higher-shoes"
+[comparison.recalculated-top-up]
+design = "recalculate"
+price_set = "higher-shoes"

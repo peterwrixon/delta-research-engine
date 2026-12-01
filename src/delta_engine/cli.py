@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tomllib
 
+from .basket_report import run_baskets
 from .bundle import code_fingerprint, digest, json_text, publish, require_checkout
 from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
@@ -106,6 +107,11 @@ def run(case_path, scenario_path, output, root):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="delta-engine")
     commands = parser.add_subparsers(dest="command", required=True)
+    baskets = commands.add_parser("baskets", help="compare matched family budgets and child provision")
+    baskets.add_argument("--cases", type=Path, required=True)
+    baskets.add_argument("--scenario", type=Path, required=True)
+    baskets.add_argument("--prices", type=Path, default=Path("data/rules/family-basket-2026.toml"))
+    baskets.add_argument("--output", type=Path, required=True)
     dated = commands.add_parser("payments", help="compare dated T08 payments and balances")
     dated.add_argument("--cases", type=Path, required=True)
     dated.add_argument("--scenario", type=Path, required=True)
@@ -120,6 +126,10 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "baskets":
+            status = run_baskets(args, Path.cwd())
+            print(f"{status['comparisons']} family comparisons in {args.output}")
+            return
         if args.command == "payments":
             root = Path.cwd()
             require_checkout(root)

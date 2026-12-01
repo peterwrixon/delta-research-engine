@@ -1,0 +1,53 @@
+[benchmark]
+source = "P2-MIS"
+url = "https://www.jrf.org.uk/income-savings-and-debt/a-minimum-income-standard-for-the-united-kingdom-in-2026"
+table = "Table 3, final AHC-comparable row, working-age single adult and lone parent with children aged 2–4 and primary school age"
+price_month = "2026-04"
+units = "GBP/week"
+geography = "UK urban MIS benchmark applied to the England example"
+excluded = ["rent", "childcare", "Council Tax", "water"]
+adult_gbp = "310.25"
+family_gbp = "634.94"
+
+[child_benefit]
+source = "HMRC weekly Child Benefit rates, eldest or only child and additional children"
+url = "https://www.gov.uk/child-benefit/what-youll-get"
+vintage = "2026/27"
+eldest_gbp = "27.05"
+additional_gbp = "17.90"
+
+[item.streaming]
+name = "Shared streaming subscription"
+unit = "subscription"
+quantity = 1
+sharing = "once per household"
+frequency = "monthly"
+price_gbp = "5.99"
+price_vintage = "Quoted in report published 2026-09-08"
+geography = "UK"
+source = "P2-MIS, chapter 2, technology and communications, ad-supported subscription"
+coverage = "within aggregate"
+
+[item.shoes]
+name = "School shoes"
+unit = "pair"
+quantity = 1
+sharing = "per primary-school child"
+frequency = "annually"
+price_gbp = "60.00"
+price_vintage = "Synthetic October 2026"
+geography = "England"
+source = "P3-ADD section 2, illustrative Friday purchase. One pair per year is a synthetic quantity assumption."
+coverage = "within aggregate"
+
+[item.transport]
+name = "Additional accessible journey"
+unit = "journey"
+quantity = 1
+sharing = "once per household"
+frequency = "weekly"
+price_gbp = "unknown"
+price_vintage = "Synthetic October 2026 need, no supported fare"
+geography = "England"
+source = "Synthetic exceptional need beyond the matched transport budget"
+coverage = "additional"
