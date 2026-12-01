@@ -1,0 +1,406 @@
+# Synthetic October facts. All units are working-age GB claimants throughout the AP,
+# subject to the capital test where indicated. No unlisted earnings, capital, benefits
+# or cash. Joint net wages are both paid and assessed in this AP. UC is paid to the
+# household claimant account. Trade facts cover one sole trade with no prior losses,
+# surplus earnings, other employment, pensions or other tax/NI payments.
+[common]
+jurisdiction = "GB"
+adults = 1
+eligible_throughout = true
+limited_capability_for_work = false
+eligible_housing = false
+childcare_cost = false
+capital_above_disregard = false
+other_assessed_income = false
+sanction = false
+deductions = false
+specialist_elements = false
+transition = false
+cap_reduction = false
+alternative_routing = false
+timing_changes = false
+non_dependants = false
+
+
+[[case]]
+case_id = "T09-parents"
+unit_id = "synthetic-parents"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = [2019]
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+adults = 2
+[case.provision]
+kind = "joint"
+matched_comparison_id = "T09-match-joint"
+partner_age = 30
+partner_lcw = false
+claimant_net_gbp = "500.00"
+partner_net_gbp = "400.00"
+
+[[case]]
+case_id = "T09-swapped"
+unit_id = "synthetic-swapped"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = [2019]
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+adults = 2
+[case.provision]
+kind = "joint"
+matched_comparison_id = "T09-match-joint"
+partner_age = 30
+partner_lcw = false
+claimant_net_gbp = "400.00"
+partner_net_gbp = "500.00"
+
+[[case]]
+case_id = "T09-no-child"
+unit_id = "synthetic-no-child"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+adults = 2
+[case.provision]
+kind = "joint"
+matched_comparison_id = "T09-match-joint"
+partner_age = 30
+partner_lcw = false
+claimant_net_gbp = "500.00"
+partner_net_gbp = "400.00"
+
+[[case]]
+case_id = "T09-capital-5999.99"
+unit_id = "synthetic-capital-5999.99"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "5999.99"
+
+[[case]]
+case_id = "T09-capital-6000.00"
+unit_id = "synthetic-capital-6000.00"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "6000.00"
+
+[[case]]
+case_id = "T09-capital-6000.01"
+unit_id = "synthetic-capital-6000.01"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "6000.01"
+
+[[case]]
+case_id = "T09-capital-6249.99"
+unit_id = "synthetic-capital-6249.99"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "6249.99"
+
+[[case]]
+case_id = "T09-capital-6250.00"
+unit_id = "synthetic-capital-6250.00"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "6250.00"
+
+[[case]]
+case_id = "T09-capital-6250.01"
+unit_id = "synthetic-capital-6250.01"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "6250.01"
+
+[[case]]
+case_id = "T09-capital-15999.99"
+unit_id = "synthetic-capital-15999.99"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "15999.99"
+
+[[case]]
+case_id = "T09-capital-16000.00"
+unit_id = "synthetic-capital-16000.00"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "16000.00"
+
+[[case]]
+case_id = "T09-capital-16000.01"
+unit_id = "synthetic-capital-16000.01"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+capital_above_disregard = "assess_from_provision"
+eligible_throughout = "subject_to_capital"
+[case.provision]
+kind = "capital"
+matched_comparison_id = "T09-match-capital"
+fully_assessable_ordinary_gbp = "16000.01"
+
+[[case]]
+case_id = "T09-maintenance"
+unit_id = "synthetic-maintenance"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+other_assessed_income = "assess_from_provision"
+[case.provision]
+kind = "monthly_spousal_maintenance"
+matched_comparison_id = "T09-match-monthly_spousal_maintenance"
+monthly_agreement_gbp = "120.00"
+received_gbp = "120.00"
+received_on = 2026-10-15
+
+[[case]]
+case_id = "T09-maintenance-nil-award"
+unit_id = "synthetic-maintenance-nil-award"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+other_assessed_income = "assess_from_provision"
+[case.provision]
+kind = "monthly_spousal_maintenance"
+matched_comparison_id = "T09-match-monthly_spousal_maintenance"
+monthly_agreement_gbp = "425.00"
+received_gbp = "425.00"
+received_on = 2026-10-15
+
+[[case]]
+case_id = "T09-cap"
+unit_id = "synthetic-cap"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+cap_reduction = "assess_from_provision"
+[case.eligible_housing]
+tenure = "social"
+nation = "England"
+actual_rent_gbp = "1200.00"
+eligible_liability_gbp = "1200.00"
+spare_bedrooms = 1
+exemption = "none"
+relief_paid_gbp = "0"
+relief_payer = "none"
+uc_destination = "claimant"
+[case.provision]
+kind = "cap"
+matched_comparison_id = "T09-match-cap"
+residence = "outside_london"
+grace_period = "none_confirmed"
+other_exemptions = "none_confirmed"
+other_counted_benefits_gbp = "0.00"
+
+[[case]]
+case_id = "T09-cap-grace"
+unit_id = "synthetic-cap-grace"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+cap_reduction = "assess_from_provision"
+[case.eligible_housing]
+tenure = "social"
+nation = "England"
+actual_rent_gbp = "1200.00"
+eligible_liability_gbp = "1200.00"
+spare_bedrooms = 1
+exemption = "none"
+relief_paid_gbp = "0"
+relief_payer = "none"
+uc_destination = "claimant"
+[case.provision]
+kind = "cap"
+matched_comparison_id = "T09-match-cap"
+residence = "outside_london"
+grace_period = "established"
+other_exemptions = "none_confirmed"
+other_counted_benefits_gbp = "0.00"
+
+[[case]]
+case_id = "T09-cap-unknown"
+unit_id = "synthetic-cap-unknown"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "0.00"
+cap_reduction = "assess_from_provision"
+[case.eligible_housing]
+tenure = "social"
+nation = "England"
+actual_rent_gbp = "1200.00"
+eligible_liability_gbp = "1200.00"
+spare_bedrooms = 1
+exemption = "none"
+relief_paid_gbp = "0"
+relief_payer = "none"
+uc_destination = "claimant"
+[case.provision]
+kind = "cap"
+matched_comparison_id = "T09-match-cap"
+residence = "outside_london"
+grace_period = "unknown"
+other_exemptions = "none_confirmed"
+other_counted_benefits_gbp = "0.00"
+
+[[case]]
+case_id = "T09-floor"
+unit_id = "synthetic-floor"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+
+[case.provision]
+kind = "trade"
+matched_comparison_id = "T09-match-trade"
+trade_basis = "sole_non_apprentice_no_losses_or_surplus"
+gainful_determination = true
+otherwise_all_work_requirements = true
+startup_overlaps_ap = false
+weekly_expected_hours = 12
+receipts_gbp = "300.00"
+permitted_expenses_paid_gbp = "100.00"
+appropriate_threshold_tax_ni_gbp = "0"
+other_profit_deductions_gbp = "0"
+
+[[case]]
+case_id = "T09-startup"
+unit_id = "synthetic-startup"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+
+[case.provision]
+kind = "trade"
+matched_comparison_id = "T09-match-trade"
+trade_basis = "sole_non_apprentice_no_losses_or_surplus"
+gainful_determination = true
+otherwise_all_work_requirements = true
+startup_overlaps_ap = true
+weekly_expected_hours = 12
+receipts_gbp = "300.00"
+permitted_expenses_paid_gbp = "100.00"
+appropriate_threshold_tax_ni_gbp = "0"
+other_profit_deductions_gbp = "0"
+
+[[case]]
+case_id = "T09-payroll"
+unit_id = "synthetic-payroll"
+source = "P3-H_Stage4_technical_handoff.md#GB UC and household comparator"
+age = 30
+qualifying_child_birth_years = []
+ap_start = 2026-10-01
+ap_end = 2026-10-31
+assessed_earnings_gbp = "from_provision"
+timing_changes = "assess_from_provision"
+[case.provision]
+kind = "payroll"
+matched_comparison_id = "T09-match-payroll"
+rti_basis = "accurate_no_exception_or_reallocation"
+payments = [
+  { reference = "sep", net_gbp = "100", received_on = 2026-09-30, dwp_received_rti_on = 2026-09-30 },
+  { reference = "oct-first", net_gbp = "200", received_on = 2026-10-01, dwp_received_rti_on = 2026-10-01 },
+  { reference = "oct-last", net_gbp = "300", received_on = 2026-10-31, dwp_received_rti_on = 2026-10-31 },
+  { reference = "nov", net_gbp = "400", received_on = 2026-11-01, dwp_received_rti_on = 2026-11-01 },
+]

@@ -7,8 +7,9 @@ from typing import Literal
 
 from .housing import Housing, HousingAmounts, HousingRules, housing_amounts
 from .hub import HubPayment, HubTerms, Participation, hub_payment
+from .retained import Assessment, Cap, Joint, Provision, ProvisionRules, assess
 
-FORMULA_VERSION = "gb-uc-case-period/4"
+FORMULA_VERSION = "gb-uc-case-period/5"
 
 
 def percent_of(pennies, percent):
@@ -57,15 +58,30 @@ class Household:
     qualifying_care_for: str | None = None
     participant: Participation | None = None
     synthetic_uc_ceiling: int | None = None
+    provision: Provision | None = None
 
     def validate(self):
+        detail = self.provision.facts if self.provision else None
+        if self.provision:
+            if (self.earnings or self.limited_capability_for_work or self.childcare or self.participant
+                    or self.qualifying_care_for or self.lcwra_group not in (None, "none")
+                    or self.synthetic_uc_ceiling is not None):
+                raise ValueError("unsupported combination of retained provision with other earnings or elements")
+            if self.qualifying_child_birth_years and not isinstance(detail, Joint):
+                raise ValueError("only the joint retained path covers child responsibility")
+            if isinstance(detail, Cap):
+                if (not isinstance(self.eligible_housing, Housing) or self.eligible_housing.tenure != "social"
+                        or self.eligible_housing.relief):
+                    raise ValueError("cap path requires social housing and zero separate relief")
+            elif self.eligible_housing:
+                raise ValueError("retained path with housing supported only for cap case")
         if self.synthetic_uc_ceiling is not None and (
             self.participant is None or self.eligible_housing or type(self.synthetic_uc_ceiling) is not int
             or self.synthetic_uc_ceiling < 0
         ):
             raise ValueError("synthetic benefit-cap headroom requires a no-housing Hub fixture and non-negative pence")
-        if type(self.adults) is not int or self.adults != 1:
-            raise ValueError("unsupported adults: requires one adult")
+        if type(self.adults) is not int or self.adults != (2 if isinstance(detail, Joint) else 1):
+            raise ValueError("unsupported adults: requires matching single or joint facts")
         if type(self.age) is not int or not 25 <= self.age <= 65:
             raise ValueError("unsupported age: requires age 25 to 65")
         if self.eligible_housing is not False:
@@ -118,6 +134,7 @@ class Rules:
     lcwra_higher: int
     carer: int
     housing: HousingRules
+    provision: ProvisionRules | None = None
 
     def applies(self, household):
         return (household.jurisdiction == self.jurisdiction
@@ -151,7 +168,7 @@ class Award:
     earnings_offset: int
     excess_earnings: int
     earnings_reduction: int
-    entitlement: int
+    entitlement: int | None
     childcare_element: int
     residual_childcare_cost: int
     lcwra_element: int
@@ -160,25 +177,38 @@ class Award:
     housing: HousingAmounts
     hub: HubPayment
     hub_uc_offset: int
-    benefit_cap_reduction: int
+    benefit_cap_reduction: int | None
+    before_cap: int
+    assessment: Assessment | None = None
 
     @property
     def claimant_payable_cash(self):
-        return self.entitlement - self.housing.landlord_payment
+        return None if self.entitlement is None else self.entitlement - self.housing.landlord_payment
 
     @property
     def payable_uc(self):
-        return self.claimant_payable_cash + self.housing.landlord_payment
+        return self.entitlement
 
     @property
     def dwp_direct_transfer(self):
-        return self.payable_uc + self.hub.gross + self.hub.reimbursement
+        return None if self.payable_uc is None else self.payable_uc + self.hub.gross + self.hub.reimbursement
 
 
 def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> Award:
     household.validate()
     if not rules.applies(household):
         raise ValueError(f"no supported rule vintage for {household.jurisdiction} AP {household.ap_start}")
+
+    assessment = None
+    standard = rules.standard
+    if household.provision:
+        if policy.mode != "identity":
+            raise ValueError("new retained provisions support only the current-law identity comparison")
+        if rules.provision is None:
+            raise ValueError("missing dated retained provision rules")
+        assessment = assess(household, rules.provision)
+        if household.adults == 2:
+            standard = rules.provision.joint_standard
 
     eligible = bool(household.qualifying_child_birth_years) or household.limited_capability_for_work
     if eligible:
@@ -210,29 +240,33 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
     housing = HousingAmounts(0, 0, None, 0, 0)
     if household.eligible_housing:
         housing = housing_amounts(household.eligible_housing, rules.housing, policy.mode, policy.amount)
-    maximum = rules.standard + child + reimbursement + lcwra + carer + housing.element
+    maximum = standard + child + reimbursement + lcwra + carer + housing.element
     hub = hub_payment(household.participant, policy.hub)
-    earnings = household.earnings
+    earnings = assessment.earnings if assessment else household.earnings
     if policy.hub and policy.hub.uc == "assessed_earnings":
         earnings += hub.gross
     offset = min(earnings, allowance)
     excess = earnings - offset
     reduction = percent_of(excess, rules.taper_percent)
-    before_offset = max(0, maximum - reduction)
+    unearned = assessment.unearned + assessment.tariff if assessment else 0
+    before_offset = max(0, maximum - reduction - unearned)
+    if assessment and not assessment.capital_eligible:
+        before_offset = 0
     hub_offset = min(hub.gross, before_offset) if policy.hub and policy.hub.uc == "pound_for_pound" else 0
     before_cap = before_offset - hub_offset
-    cap_reduction = 0
+    cap_reduction = assessment.apply_cap(before_cap) if assessment else 0
     if household.synthetic_uc_ceiling is not None:
         counted = hub.gross if policy.hub and policy.hub.benefit_cap == "count" else 0
         available = max(0, household.synthetic_uc_ceiling - counted)
         cap_reduction = max(0, before_cap - available)
     return Award(
-        standard_element=rules.standard, child_element=child, maximum=maximum,
+        standard_element=standard, child_element=child, maximum=maximum,
         allowance_basis=basis, allowance=allowance, earnings_offset=offset,
-        excess_earnings=excess, earnings_reduction=reduction, entitlement=before_cap - cap_reduction,
+        excess_earnings=excess, earnings_reduction=reduction, before_cap=before_cap,
+        entitlement=None if cap_reduction is None else before_cap - cap_reduction,
         childcare_element=reimbursement, residual_childcare_cost=residual,
         lcwra_element=lcwra, carer_element=carer, specialist_decision=decision, housing=housing,
-        hub=hub, hub_uc_offset=hub_offset, benefit_cap_reduction=cap_reduction,
+        hub=hub, hub_uc_offset=hub_offset, benefit_cap_reduction=cap_reduction, assessment=assessment,
     )
 
 

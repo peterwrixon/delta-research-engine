@@ -53,7 +53,20 @@ def run(case_path, scenario_path, output, root):
     effective_facts = {item["case_id"]: facts["common"] | item for item in facts["case"]}
     for trace in traces:
         trace["fixture_facts"] = effective_facts[trace["result"]["case_id"]]
-    files = {"cases.csv": csv_report(rows).encode(), "comparison.md": comparison_report(rows).encode(),
+    if any(case.household.provision for case in cases):
+        provenance["retained_formula"] = (
+            "For the identity comparison sum assessed earnings across the unit, apply one applicable allowance "
+            "and the rounded taper. Subtract prescribed monthly unearned income and any capital tariff. "
+            "Ordinary capital above the limit is ineligible. Apply any cap to the eligible pre-cap award. "
+            "Receipts and expenses in component_ledger are actual AP cash or modelled UC transfers.")
+        sources = statutory["october_provisions"]["sources"]
+        for trace in traces:
+            if "provision_locators" in trace:
+                trace["provision_sources"] = {k: v for k, v in sources.items()
+                                              if k.startswith("REG") or any(loc.startswith(k + " ")
+                                              for loc in trace["provision_locators"])}
+    ledger = component_ledger(rows, traces)
+    files = {"cases.csv": csv_report(rows).encode(), "comparison.md": comparison_report(rows, ledger).encode(),
              "status.json": json_text(status).encode()}
     if "hub" in scenario:
         provenance["hub_assumptions"] = {
@@ -79,7 +92,6 @@ def run(case_path, scenario_path, output, root):
             "resources_after_rent": "Earnings + claimant UC + separate relief + Hub cash and reimbursement "
                                     "- participation costs - (actual rent - landlord UC).",
         }
-    ledger = component_ledger(rows)
     if ledger:
         files["component_ledger.csv"] = csv_report(ledger).encode()
     files["provenance.json"] = json_text(provenance).encode()

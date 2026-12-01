@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import date
 import re
 
+from .retained import Cap, Capital, Joint, Maintenance, Pay, Payroll, Provision, ProvisionRules, Trade
+
 from .model import Childcare, Household, Policy, Rules
 from .housing import Housing, HousingRules
 from .hub import HubTerms, Participation, Sessions
@@ -144,17 +146,99 @@ def read_hub_terms(data):
                     data["uc"], data["benefit_cap"], data.get("ctr", "unknown"), data["expenses"])
 
 
+def read_provision(facts):
+    f = facts["provision"]
+    if not isinstance(f, dict):
+        raise ValueError("provision requires a table")
+    kind = f.get("kind")
+    common = ("kind", "matched_comparison_id")
+    match = label(f.get("matched_comparison_id"), "matched_comparison_id")
+    if not label(facts["case_id"], "case_id").startswith("T09-"):
+        raise ValueError("new synthetic cases require a distinct T09- case ID")
+    if kind == "joint":
+        fields(f, (*common, "partner_age", "claimant_net_gbp", "partner_net_gbp", "partner_lcw"))
+        if type(f["partner_age"]) is not int or not 25 <= f["partner_age"] <= 65 or f["partner_lcw"] is not False:
+            raise ValueError("joint path requires partner aged 25-65 with no LCW")
+        detail = Joint(f["partner_age"], pence(f["claimant_net_gbp"]), pence(f["partner_net_gbp"]))
+    elif kind == "capital":
+        fields(f, (*common, "fully_assessable_ordinary_gbp"))
+        detail = Capital(pence(f["fully_assessable_ordinary_gbp"]))
+    elif kind == "monthly_spousal_maintenance":
+        fields(f, (*common, "monthly_agreement_gbp", "received_gbp", "received_on"))
+        if type(f["received_on"]) is not date or not facts["ap_start"] <= f["received_on"] <= facts["ap_end"]:
+            raise ValueError("monthly spousal maintenance must be received in the AP")
+        detail = Maintenance(pence(f["monthly_agreement_gbp"]), pence(f["received_gbp"]), f["received_on"])
+        if detail.monthly != detail.received:
+            raise ValueError("only a full regular monthly maintenance payment is supported")
+    elif kind == "cap":
+        fields(f, (*common, "residence", "other_counted_benefits_gbp"), ("grace_period", "other_exemptions"))
+        if f["residence"] not in ("greater_london", "outside_london"):
+            raise ValueError("cap requires established Greater London residence or outside London")
+        other_exemptions = f.get("other_exemptions", "unknown")
+        if other_exemptions not in ("none_confirmed", "unknown") or pence(f["other_counted_benefits_gbp"]) != 0:
+            raise ValueError("cap path requires other exemptions assessed and no other counted benefits")
+        grace = f.get("grace_period", "unknown")
+        if grace not in ("none_confirmed", "established", "unknown"):
+            raise ValueError("invalid cap grace period determination")
+        detail = Cap(f["residence"], grace, other_exemptions)
+    elif kind == "trade":
+        fields(f, (*common, "gainful_determination", "otherwise_all_work_requirements", "startup_overlaps_ap",
+                   "weekly_expected_hours", "receipts_gbp", "permitted_expenses_paid_gbp",
+                   "appropriate_threshold_tax_ni_gbp", "other_profit_deductions_gbp", "trade_basis"))
+        if f["trade_basis"] != "sole_non_apprentice_no_losses_or_surplus":
+            raise ValueError("trade path requires one non-apprentice sole trader with no losses or surplus earnings")
+        if (f["gainful_determination"] is not True or f["otherwise_all_work_requirements"] is not True
+                or type(f["startup_overlaps_ap"]) is not bool or type(f["weekly_expected_hours"]) is not int
+                or not 1 <= f["weekly_expected_hours"] <= 35):
+            raise ValueError("trade requires established gainful status, work requirements, hours and start-up status")
+        if any(pence(f[k]) for k in ("appropriate_threshold_tax_ni_gbp", "other_profit_deductions_gbp")):
+            raise ValueError("only zero determined threshold tax/NI and zero further profit deductions supported")
+        detail = Trade(pence(f["receipts_gbp"]), pence(f["permitted_expenses_paid_gbp"]),
+                       f["weekly_expected_hours"], f["startup_overlaps_ap"])
+        if detail.expenses > detail.receipts:
+            raise ValueError("trade losses outside this slice")
+    elif kind == "payroll":
+        fields(f, (*common, "rti_basis", "payments"))
+        if f["rti_basis"] != "accurate_no_exception_or_reallocation" or not isinstance(f["payments"], list):
+            raise ValueError("payroll requires a complete RTI schedule with no exception or reallocation")
+        pays = []
+        for p in f["payments"]:
+            fields(p, ("reference", "net_gbp", "received_on", "dwp_received_rti_on"))
+            if any(type(p[k]) is not date for k in ("received_on", "dwp_received_rti_on")):
+                raise ValueError("payroll dates must be local dates")
+            pays.append(Pay(label(p["reference"], "pay reference"), pence(p["net_gbp"]),
+                            p["received_on"], p["dwp_received_rti_on"]))
+        if len({p.reference for p in pays}) != len(pays):
+            raise ValueError("duplicate payroll reference")
+        detail = Payroll(tuple(pays))
+    else:
+        raise ValueError("unsupported retained provision")
+    return Provision(match, detail)
+
+
 def read_case(item, common):
-    fields(item, CASE_FIELDS, (*COMMON_FIELDS, "nominal_weight", "external_carers_allowance_received", "hub"))
+    fields(item, CASE_FIELDS, (*COMMON_FIELDS, "nominal_weight", "external_carers_allowance_received", "hub", "provision"))
     facts = common | item
     if facts["specialist_elements"] is not False and "external_carers_allowance_received" not in facts:
         raise ValueError("specialist cases require explicit external_carers_allowance_received")
     if facts.get("external_carers_allowance_received", False) is not False:
         raise ValueError("external Carer's Allowance receipt is unsupported (A-026, regulation 66)")
+    provision = read_provision(facts) if "provision" in facts else None
+    detail = provision.facts if provision else None
+    assessed_flags = {Capital: "capital_above_disregard", Maintenance: "other_assessed_income",
+                      Payroll: "timing_changes", Cap: "cap_reduction"}
+    assessed_key = assessed_flags.get(type(detail))
+    if assessed_key and facts[assessed_key] != "assess_from_provision":
+        raise ValueError(f"{assessed_key} must be assessed from provision")
     for key in FALSE_ASSUMPTIONS:
+        if key == assessed_key:
+            continue
         if facts[key] is not False:
             raise ValueError(f"unsupported {key}: requires false")
-    if facts["eligible_throughout"] is not True:
+    if isinstance(detail, Capital):
+        if facts["eligible_throughout"] != "subject_to_capital":
+            raise ValueError("capital eligibility must be subject_to_capital")
+    elif facts["eligible_throughout"] is not True:
         raise ValueError("unsupported eligible_throughout: requires true")
     if "nominal_weight" in facts and (type(facts["nominal_weight"]) is not int or facts["nominal_weight"] < 0):
         raise ValueError("nominal_weight requires a non-negative integer")
@@ -163,21 +247,28 @@ def read_case(item, common):
         raise ValueError("qualifying_child_birth_years must be an array")
     group, recipient = read_specialist(facts["specialist_elements"])
     ceiling = None
-    if facts["cap_reduction"] is not False:
+    if facts["cap_reduction"] is not False and assessed_key != "cap_reduction":
         fields(facts["cap_reduction"], ("synthetic_uc_ceiling_gbp",))
         ceiling = pence(facts["cap_reduction"]["synthetic_uc_ceiling_gbp"])
+    earnings = facts["assessed_earnings_gbp"]
+    if isinstance(detail, (Joint, Trade, Payroll)):
+        if earnings != "from_provision":
+            raise ValueError("derived earnings must come exclusively from provision")
+        earnings = "0"
     household = Household(
         jurisdiction=label(facts["jurisdiction"], "jurisdiction"), adults=facts["adults"],
         age=facts["age"], qualifying_child_birth_years=tuple(years),
         limited_capability_for_work=facts["limited_capability_for_work"],
         eligible_housing=read_housing(facts["eligible_housing"]), ap_start=facts["ap_start"], ap_end=facts["ap_end"],
-        earnings=pence(facts["assessed_earnings_gbp"]),
+        earnings=pence(earnings), provision=provision,
         childcare=read_childcare(facts["childcare_cost"]), lcwra_group=group, qualifying_care_for=recipient,
         participant=read_participant(facts["hub"]) if "hub" in facts else None, synthetic_uc_ceiling=ceiling,
     )
     household.validate()
     return Case(label(item["case_id"], "case_id"), label(item["unit_id"], "unit_id"),
-                evidence_source(item["source"], "household", HOUSEHOLD_SOURCES), household)
+                evidence_source(item["source"], "household", (
+                    "P3-H_Stage4_technical_handoff.md#GB UC and household comparator",
+                ) if provision else HOUSEHOLD_SOURCES), household)
 
 
 def read_cases(data):
@@ -232,7 +323,14 @@ def read_rules(data):
     records = data["records"]
     units = dict.fromkeys(("A-002", "A-005", "A-009", "A-010", "A-011"), "GBP per assessment period")
     units.update({"A-013": "percent", "A-014": "GBP/AP", "A-016": "percent", "A-018": "GBP/AP"})
-    fields(records, (*units, "A-023", "A-024", "A-025", "A-026", "A-029", "A-034", "A-035"))
+    units.update({"A-004": "GBP per assessment period", "A-017": "GBP/AP", "A-019": "GBP stock",
+                  "A-020": "GBP stock", "A-021": "GBP/AP"})
+    cap_ids = ("A-067", "A-068", "A-069", "A-070")
+    for key in cap_ids:
+        if (records[key]["units"], records[key]["period"], records[key]["geography"]) != (
+                "GBP per year", "FY 2026/27, law checked 23 November 2026", "GB"):
+            raise ValueError(f"inconsistent cap vintage or units for {key}")
+    fields(records, (*units, *cap_ids, "A-027", "A-023", "A-024", "A-025", "A-026", "A-029", "A-034", "A-035"))
     for key, unit in units.items():
         r = records[key]
         if (r["units"], r["geography"], r["period"]) != (unit, data["jurisdiction"], "2026/27"):
@@ -257,9 +355,16 @@ def read_rules(data):
             raise ValueError(f"invalid LHAE {key}: expected {expected!r}")
     housing = HousingRules(percent("A-035", "one_spare_bedroom_percent"), lha["geography"],
                            lha["csv_row"], lha["bedrooms"], pence(lha["value"]))
+    oct_rules = data["october_provisions"]
+    provision = ProvisionRules(date.fromisoformat(oct_rules["ap_start"]), date.fromisoformat(oct_rules["ap_end"]),
+                               money("A-004"), money("A-019"), money("A-020"), pence(oct_rules["capital_band_gbp"]),
+                               money("A-021"), pence(oct_rules["adult_hourly_rate_gbp"]),
+                               {"greater_london": money("A-067"), "outside_london": money("A-069")})
+    if provision.band_width == 0 or provision.disregard > provision.capital_limit:
+        raise ValueError("invalid capital band or limits")
     return Rules(data["jurisdiction"], date.fromisoformat(data["supported_ap_starts_from"]),
                  date.fromisoformat(data["supported_ap_starts_before"]),
                  standard=money("A-002"), child=money("A-005"), allowance=money("A-018"),
                  taper_percent=percent("A-016"), childcare_percent=percent("A-013"),
                  childcare_maximum=money("A-014"), lcwra_lower=money("A-009"),
-                 lcwra_higher=money("A-010"), carer=money("A-011"), housing=housing)
+                 lcwra_higher=money("A-010"), carer=money("A-011"), housing=housing, provision=provision)
