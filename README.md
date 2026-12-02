@@ -329,3 +329,62 @@ uv run --locked delta-engine baskets --cases data/fixtures/family_baskets.toml -
 The review script also changes only the weekly cut (£10 to £12), then separately changes only the higher shoe price (£112 to £164). In the payment run the lower-payment household has £483.48. In the price run the fixed top-up leaves £2 outstanding and the recalculated top-up closes that gap. The uncovered-rent control stays fixed in each run. Inspect `comparison.md` for the parent-facing comparison, `cases.csv` for amounts per week, `component_ledger.csv` for reference and scenario amounts by payer, `basket_items.csv` for prices and quantities, and `cash_dates.csv` for dated receipts and bills. `provenance.json` links the input and code hashes, sources, assumptions, designs and case IDs. Independent expected figures live in `tests/fixtures/t10_weekly.csv`.
 
 **Coverage and decisions.** Unpriced additional needs leave the priced subtotal visible and the full affordability gap unresolved. Unknown maintenance withholds total resources and the gap while preserving known receipts. Joint housing-rate work allowances, capital split across partners, excluded income treatment within a full UC award, and dated self-employment receipts and expenses remain open under T09. Parent consultation, national incidence and child-poverty outcomes require separate evidence. The national amount stays null because representative GB population inputs are unavailable. No founder decision was taken. The benchmark, child floor, top-up level and transition policy remain open.
+
+## T11 · Council Tax bills and housing transactions
+
+For P2-C09, £70 of the £100 October bill is already credited. The draft full-relief option covers the last £30. The council funds £30 under local funding. Under full central reimbursement the council credits the same £30 and receives £30 from central government. The household owes £0 under either option. Its resources after Council Tax rise by £30 and its UC cash changes by £0.
+
+| October option | Credit on account | Household owes | Change in resources | Central funding change | Left for council |
+|---|---:|---:|---:|---:|---:|
+| Current supplied credit | £70 | £30 | £0 | £0 | £0 |
+| Full supplement, local | £100 | £0 | +£30 | £0 | £30 |
+| Full supplement, central | £100 | £0 | +£30 | £30 | £0 |
+| Supplement with £10 minimum bill | £90 | £10 | +£20 | £0 | £20 |
+| Replacement with £40 minimum bill | £60 | £40 | −£10 | £0 | −£10 |
+
+The £80 reviewer sensitivity leaves £20 to cover. At £100 already credited, the supplement is zero. The input is a pre-discounted bill and a supplied credit. Its household category and absolute UC are unspecified. Separate matched examples attach the same bill to the T05 tenant and T10 family. All options are illustrative. The pound amounts in the table describe one household and month.
+
+### Reproduce
+
+From this checkout, use the pinned Python 3.12.16 and the T07 evidence and historical runtime documented above. Use fresh output directories.
+
+```sh
+export UV_PROJECT_ENVIRONMENT=venv
+uv sync --locked
+uv run --locked delta-engine council-tax --output outputs/t11-review
+uv run --locked delta-engine council-tax --output outputs/t11-repeat
+diff -r outputs/t11-review outputs/t11-repeat
+uv run --locked pytest -q
+uv run --locked python -m checkpoint --output outputs/t11-checkpoint
+sh scripts/review_t08.sh outputs/t11-t08
+sh scripts/review_t10.sh outputs/t11-t10
+```
+
+For the four T09 checks use the October, timely and delayed commands in T10 above and the T09 higher-partner-pay command. Pass different JSON files with `--cases`, `--scenario` and `--events` to the installed Council Tax command. The defaults are `data/fixtures/council-tax.json`, `config/scenarios/t11.json` and `data/fixtures/housing-events.json`. Each case overrides the defaults for its bill input mode. All unlabelled monetary fields in the T11 CSVs and JSON inputs are integer pence. Blank amounts are unknown or inapplicable. The Hub CSV explicitly labels pounds.
+
+### Liability and jurisdiction
+
+Each calculated example uses a synthetic band A bill for 2026/27, a £1,460 annual Council Tax charge and a £365 single-adult discount shown on the bill. The council tariff is a supplied bill fact. The sole liable adult, aged 40, occupies the dwelling throughout 5–11 October, with an established claim, no other residents, children, protection, exemption, transitional capping, other relief or capital. Ordinary UC is unclaimed. Divide the £1,095 net charge by 365 and count seven liable days to obtain £21. The claim is assumed taken up and the calculated award fully posted. Rates and amounts are separate inputs. The Glasgow bill also shows £3.50 of water and sewerage for the week, outside eligible Council Tax and outside resources after Council Tax.
+
+| Route and independent control | Current CTR for the week | Household owes |
+|---|---:|---:|
+| Ealing Class D, assessed net pay £154.17 or £154.18, 80% of £21 | £16.80 | £4.20 |
+| Ealing Class D, £154.19 or £155.18, 60% of £21 | £12.60 | £8.40 |
+| Glasgow City, zero income, daily maximum £3 for seven days | £21 | £0 |
+| Denbighshire, zero income, Class C, daily maximum £3 for seven days | £21 | £0 |
+
+- **England.** Ealing's April 2026 working-age scheme §§5–7 and §10, Class D table on page 14, set the contribution. Section 11 withholds awards below £2 a week and §13 sets the claim start. The fixture supplies already assessed net weekly employment income and a distinct wage receipt. It assumes steady pay, a single claimant and no UC claim or discretion. See SI 2012/2886 Schedule paras 29, 47 and 51–52. The configured replacement starts at 80% of the bill and tapers by 20p per £1 of weekly income over £154.18. Each illustrative amount rounds to the nearest penny, half up. Moving from £154.18 to £154.19 drops statutory CTR by £4.20. Under the smoother option CTR holds at £16.80. At £155.18 it pays £16.60. [Ealing adopted scheme](https://www.ealing.gov.uk/download/downloads/id/19657/council_tax_reduction_scheme_2026_to_2027.pdf) · [Dated English default scheme](https://www.legislation.gov.uk/uksi/2012/2886/2026-10-05)
+- **Scotland.** The Glasgow City example uses the national scheme, regs 13(6)(a)(i), 13(9)(a) and 79(1). An established eligible claimant with no income gets the appropriate daily maximum. Regs 33, 66 and 90 govern commencement, capital and non-dependants. The dated consolidation includes SSI 2026/56. [Scottish regulations on 5 October](https://www.legislation.gov.uk/ssi/2021/249/2026-10-05)
+- **Wales.** Denbighshire adopted the schemes and the council's discretionary provisions on 27 January. For the ordinary in-period claim, WSI 2013/3029 reg 24, Schedule 6 paras 1 and 4–6 and Schedule 7 establish Class C and its daily maximum. The 5 October consolidation includes WSI 2026/13 and 2026/8. [Council adoption, resolutions i–ii](https://moderngov.denbighshire.gov.uk/mgAi.aspx?ID=30266&LLL=0) · [Welsh prescribed requirements on 5 October](https://www.legislation.gov.uk/wsi/2013/3029/2026-10-05)
+
+The source URLs, file SHA-256 values and detailed locators are in `data/rules/council-tax-2026.json` and the output provenance. A-036–038 index the three routes. P2-C09, HOU-B, P2-D-014 and P2-FD-014 retain the supplied scenario classification. The evidence index includes the 4A-03 mechanism and sub-option mappings, 4A-04 T11 row, 4A-05 assurance plan, P3-H GB contract and hashes of the source members. P2-C-038–040 and P2-C-054 describe evidence on incentives, arrears and deposit support. They supply no cash saving or collection probability here.
+
+### Reading the ledgers
+
+`cases.csv` traces each period from eligible liability through current entitlement, credit applied, other relief, bill and change in household resources. A replacement can reduce relief. A supplement is limited to the residual after existing credits. `component_ledger.csv` records bill credits on each side. The central option has a single government-to-council transfer with an illustrative 31 October settlement. Consolidated incremental relief equals the central share plus the amount left locally. Billing instalments and dated household cash are independent optional records by policy and period, with a reference, date and amount for each. A missing list leaves the total blank. An explicitly complete empty list gives zero. Annual or weekly accruals supply no evidence of collections. Administration and arrears are excluded.
+
+For the managed-payment tenant, ordinary UC is £1,174.90 on both sides, £424.90 to the claimant and £750 to the landlord. The £100 outstanding rent leaves £324.90 before Council Tax. The £30 current bill leaves £294.90, and full relief restores £324.90. For the matched T10 parent, replace the weekly Council Tax line with the monthly bill × 12/52, rounded once. The weekly bill falls from £6.92 to zero. Comparable resources rise from £628.02 to £634.94 and the ordinary child top-up stays £139.46. In `hub.csv` the voluntary £60 payment leaves ordinary UC unchanged. A draft disregard gives £60 gain. Unknown local treatment withholds the final gain.
+
+`housing_events.csv` gives the dated payer, recipient, gross cash and balances for each separate arrangement. `housing_balances.csv` gives totals by purpose and closing balances. Under HOU-04.01 the £500 guarantee has no cash at issue. A verified £100 call pays the landlord and leaves £400 exposure until expiry. The uncalled guarantee releases £500 on expiry. The £500 recoverable deposit advance goes to the deposit holder, and the tenant's £100 repayment to the council leaves £400 owed. The £45 moving grant is a separate HOU-04.02 transfer. Under ELS-07 the household receives £90 gross energy support in both examples. A hypothetical £60 assessment against a landlord yields £0 or £20 cash collected and £60 or £40 unpaid. Retrofit (ELS-07.02) needs its own works, payee and funding terms. No landlord receipt offsets UC, Council Tax relief or gross energy support.
+
+**Limits for review.** The scheme examples cover the named authority, week, household and stated bill components. Calculated awards require exact-penny daily charges and exact-penny statutory band awards. Fractional-penny cases need billing and rounding controls. Other authorities, dates, categories, capital, non-dependants, devolved income tapers, partial occupation and UC income interactions need their applicable rules and facts. A known bill remains visible when its award is unresolved. The four T09 gaps remain joint housing-rate allowances, partner capital splits, excluded income and dated trade receipts and expenses. Legal guarantee terms, expected loss, enforceability, collection rates, energy savings, national take-up and national totals remain unresolved. External policy and analytical assurance and publication are separate gates.

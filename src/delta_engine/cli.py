@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tomllib
 
+from .council_report import run_council
 from .basket_report import run_baskets
 from .bundle import code_fingerprint, digest, json_text, publish, require_checkout
 from .payments import run_payments
@@ -107,6 +108,11 @@ def run(case_path, scenario_path, output, root):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="delta-engine")
     commands = parser.add_subparsers(dest="command", required=True)
+    council = commands.add_parser("council-tax", help="compare local bills, relief and public funding")
+    council.add_argument("--cases", type=Path, default=Path("data/fixtures/council-tax.json"))
+    council.add_argument("--scenario", type=Path, default=Path("config/scenarios/t11.json"))
+    council.add_argument("--events", type=Path, default=Path("data/fixtures/housing-events.json"))
+    council.add_argument("--output", type=Path, required=True)
     baskets = commands.add_parser("baskets", help="compare matched family budgets and child provision")
     baskets.add_argument("--cases", type=Path, required=True)
     baskets.add_argument("--scenario", type=Path, required=True)
@@ -126,6 +132,10 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "council-tax":
+            status = run_council(args, Path.cwd())
+            print(f"{status['comparisons']} Council Tax comparisons in {args.output}")
+            return
         if args.command == "baskets":
             status = run_baskets(args, Path.cwd())
             print(f"{status['comparisons']} family comparisons in {args.output}")

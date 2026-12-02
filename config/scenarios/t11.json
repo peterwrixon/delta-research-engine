@@ -1,0 +1,31 @@
+{
+  "options": {
+    "identity": {
+      "method": "identity"
+    },
+    "full-local": {
+      "method": "supplement",
+      "minimum": 0
+    },
+    "full-central": {
+      "method": "supplement",
+      "minimum": 0,
+      "central_percent": 100,
+      "grant_date": "2026-10-31"
+    },
+    "minimum": {
+      "method": "supplement",
+      "minimum": 1000
+    },
+    "replacement": {
+      "method": "replace",
+      "minimum": 4000
+    },
+    "smooth": {
+      "method": "weekly-taper",
+      "maximum_percent": 80,
+      "threshold": 15418,
+      "taper_percent": 20
+    }
+  }
+}

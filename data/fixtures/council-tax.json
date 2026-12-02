@@ -1,0 +1,177 @@
+{
+  "units": "integer pence",
+  "defaults": {
+    "net-period": {
+      "mode": "net-period",
+      "net": 10000,
+      "current_credit": 7000,
+      "other_relief": 0,
+      "start": "2026-10-01",
+      "end": "2026-10-31",
+      "period": "month",
+      "source": "3D_additional_cases.csv#P2-C09",
+      "options": [
+        "identity",
+        "full-local",
+        "full-central",
+        "minimum",
+        "replacement"
+      ]
+    },
+    "annual-charge": {
+      "mode": "annual-charge",
+      "annual_charge": 146000,
+      "annual_discount": 36500,
+      "annual_exemption": 0,
+      "other_relief": 0,
+      "period": "week",
+      "start": "2026-10-05",
+      "end": "2026-10-11",
+      "bill_year": "2026/27",
+      "band": "A",
+      "age": 40,
+      "non_dependants": 0,
+      "capital": 0,
+      "household": "single, sole liable adult, no children",
+      "discount": "single adult on supplied bill",
+      "exemption": "none",
+      "claim": "in payment throughout",
+      "category": "ordinary resident, no exclusions or protection",
+      "uc": "unclaimed",
+      "water_sewerage": 0,
+      "assessed_weekly": 0,
+      "weekly_cash": 0,
+      "income_type": "none",
+      "options": [
+        "identity",
+        "full-local"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "mode": "net-period",
+      "id": "P2-C09"
+    },
+    {
+      "mode": "net-period",
+      "current_credit": 8000,
+      "options": [
+        "full-local"
+      ],
+      "id": "review-80"
+    },
+    {
+      "mode": "net-period",
+      "current_credit": 10000,
+      "options": [
+        "full-local"
+      ],
+      "id": "fully-credited"
+    },
+    {
+      "mode": "net-period",
+      "net": 0,
+      "current_credit": 0,
+      "options": [
+        "full-local"
+      ],
+      "id": "zero-liability"
+    },
+    {
+      "mode": "net-period",
+      "current_credit": 9999,
+      "options": [
+        "full-local"
+      ],
+      "id": "last-penny"
+    },
+    {
+      "mode": "net-period",
+      "options": [
+        "full-local"
+      ],
+      "id": "C05p-managed",
+      "integration": "C05p"
+    },
+    {
+      "mode": "net-period",
+      "options": [
+        "full-local"
+      ],
+      "id": "family",
+      "integration": "P3-HH-06"
+    },
+    {
+      "mode": "annual-charge",
+      "assessed_weekly": 15417,
+      "weekly_cash": 15417,
+      "income_type": "net employment",
+      "options": [
+        "smooth",
+        "full-local"
+      ],
+      "id": "Ealing-15417",
+      "nation": "England",
+      "authority": "Ealing"
+    },
+    {
+      "mode": "annual-charge",
+      "assessed_weekly": 15418,
+      "weekly_cash": 15418,
+      "income_type": "net employment",
+      "options": [
+        "smooth",
+        "full-local"
+      ],
+      "id": "Ealing-15418",
+      "nation": "England",
+      "authority": "Ealing"
+    },
+    {
+      "mode": "annual-charge",
+      "assessed_weekly": 15419,
+      "weekly_cash": 15419,
+      "income_type": "net employment",
+      "options": [
+        "smooth",
+        "full-local"
+      ],
+      "id": "Ealing-15419",
+      "nation": "England",
+      "authority": "Ealing"
+    },
+    {
+      "mode": "annual-charge",
+      "assessed_weekly": 15518,
+      "weekly_cash": 15518,
+      "income_type": "net employment",
+      "options": [
+        "smooth",
+        "full-local"
+      ],
+      "id": "Ealing-15518",
+      "nation": "England",
+      "authority": "Ealing"
+    },
+    {
+      "mode": "annual-charge",
+      "water_sewerage": 350,
+      "id": "Glasgow",
+      "nation": "Scotland",
+      "authority": "Glasgow City"
+    },
+    {
+      "mode": "annual-charge",
+      "id": "Denbighshire",
+      "nation": "Wales",
+      "authority": "Denbighshire"
+    },
+    {
+      "mode": "annual-charge",
+      "id": "other-authority",
+      "nation": "England",
+      "authority": "Brent"
+    }
+  ]
+}

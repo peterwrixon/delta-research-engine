@@ -1,0 +1,29 @@
+{
+  "as_of": "2026-10-31",
+  "terms": "Synthetic separate arrangements. A verified call consumes the guarantee limit. The unused balance expires on 31 October. Only explicit repayments reduce an advance. All stated transfers settle on their event dates.",
+  "cases": {
+    "guarantee-no-call": [
+      ["2026-10-01", "commit", 50000],
+      ["2026-10-31", "expire", 0]
+    ],
+    "guarantee-called": [
+      ["2026-10-01", "commit", 50000],
+      ["2026-10-16", "verified-call", 10000],
+      ["2026-10-31", "expire", 0]
+    ],
+    "cash-advance": [
+      ["2026-10-01", "advance", 50000],
+      ["2026-10-22", "repayment", 10000],
+      ["2026-10-23", "moving-grant", 4500]
+    ],
+    "energy-zero-collection": [
+      ["2026-10-01", "energy-support", 9000],
+      ["2026-10-09", "assessment", 6000]
+    ],
+    "energy-partial-collection": [
+      ["2026-10-01", "energy-support", 9000],
+      ["2026-10-09", "assessment", 6000],
+      ["2026-10-21", "collection", 2000]
+    ]
+  }
+}
