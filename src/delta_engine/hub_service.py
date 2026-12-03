@@ -115,8 +115,12 @@ def service_inputs(data):
             "participant must have a distinct payee ID",
         )
         fields(
-            p, ("household", "pay_eligible", "expenses_eligible", "accessible"), ("unresolved_interactions",)
+            p,
+            ("household", "pay_eligible", "expenses_eligible", "accessible"),
+            ("unresolved_interactions", "access_barrier"),
         )
+        if "access_barrier" in p:
+            label(p["access_barrier"], "self-reported access barrier")
         require(
             isinstance(p.get("unresolved_interactions", []), list)
             and all(isinstance(x, str) and x.strip() for x in p.get("unresolved_interactions", [])),
@@ -141,7 +145,15 @@ def service_inputs(data):
         spells[key] = (person, first, last)
     seen, milestones, requests = set(), set(), []
     for r in data["requests"]:
-        fields(r, ("id", "spell", "from", "activity", "minutes", "intent", "expense"), ("milestone",))
+        fields(
+            r,
+            ("id", "spell", "from", "activity", "minutes", "intent", "expense"),
+            ("milestone", "expense_kind"),
+        )
+        require(
+            r.get("expense_kind", "travel") == "travel",
+            "only travel costs supported; childcare requires matched UC and service invoices",
+        )
         rid = label(r["id"], "request")
         require(rid not in seen, "duplicate request")
         seen.add(rid)
@@ -162,13 +174,22 @@ def service_inputs(data):
     return days, spells, sorted(requests, key=lambda r: (r["ready"], r["id"]))
 
 
+def advice_population(data, access):
+    return {
+        person
+        for person, facts in data["people"].items()
+        if access == "universal" or facts["household"] is not None
+    }
+
+
 def schedule(data, service, s):
     days, spells, requests = service
+    admitted = advice_population(data, s["access"])
     rows = {}
     for r in requests:
         p = data["people"][r["person"]]
         result = "queued"
-        if s["access"] == "claimants" and p["household"] is None:
+        if r["person"] not in admitted:
             result = "outside advice access"
         elif r["intent"] == "decline":
             result = "declined"
@@ -181,6 +202,8 @@ def schedule(data, service, s):
             minutes_requested=r["minutes"],
             result=result,
             accessible_required=p["accessible"],
+            access_barrier=p.get("access_barrier"),
+            admitted_to_queue=result == "queued",
             booked_date=None,
             wait_days=None,
             completed_minutes=0,
@@ -219,7 +242,7 @@ def schedule(data, service, s):
                 day=day,
                 provider=s["provider"],
                 staff=s["staff"],
-                active_spells=sum(a <= day <= b for _, a, b in spells.values()),
+                active_spells=sum(p in admitted and a <= day <= b for p, a, b in spells.values()),
                 offered=slots,
                 accessible_offered=min(slots, s["accessible_slots_day"]),
                 booked=len(booked_people),

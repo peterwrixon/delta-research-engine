@@ -11,11 +11,25 @@ from .bundle import code_fingerprint, digest, json_text, publish, require_checko
 from .council_report import distinct_fields
 from .council_tax import percent
 from .hub import Participation
-from .hub_service import earned, schedule, service_inputs, settings
+from .hub_service import advice_population, earned, schedule, service_inputs, settings
 from .inputs import fields, pence, read_cases, read_policy, read_rules
 from .model import calculate, national_transfer
 from .payment_schedule import AwardPeriod, Period, require
 from .report import csv_report, gbp
+
+
+def obligation_changes(lines, cutoff, opening):
+    """Every date of earning, due or settlement is a cutoff. Closing stock is end-of-day."""
+    earned = sum(line["earned"] for line in lines if line["earned_on"] == cutoff)
+    settled = sum(line["paid"] for line in lines if line["settled"] == cutoff)
+    closing = opening + earned - settled
+    unpaid_due = sum(
+        line["earned"]
+        for line in lines
+        if line["due"] <= cutoff and (line["settled"] is None or line["settled"] > cutoff)
+    )
+    require(0 <= unpaid_due <= closing, "invalid outstanding obligation")
+    return dict(opening=opening, awarded=earned, settled=settled, closing=closing, due_unpaid=unpaid_due)
 
 
 def household_accounts(name, data, s, appointments, requests, rewards, examples, rules, preferred):
@@ -36,6 +50,7 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
         totals = Counter()
         credits = [(r, purpose, amount) for r, purpose, amount in rewards if r["person"] == person]
         gross = sum(amount for _, _, amount in credits)
+        ledger_start = len(lifecycle)
         account = AwardPeriod(data["name"], person, name, "service", period, 0)
         for row, purpose, amount in credits:
             completed = row["booked_date"]
@@ -47,6 +62,8 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                     person=person,
                     request=row["request"],
                     purpose=purpose,
+                    obligation="reward",
+                    milestone_verified_on=completed if purpose.startswith("milestone ") else None,
                     eligibility_verified=row["eligible_from"],
                     activity_agreed=row["eligible_from"],
                     completed=completed,
@@ -75,7 +92,8 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
             cap_change = alt.benefit_cap_reduction - base.benefit_cap_reduction
         delta_uc = ordinary - before
         account.ordinary = ordinary
-        account.event("ordinary UC", period.payment, "DWP", person, ordinary)
+        if facts["household"] is not None:
+            account.event("ordinary UC", period.payment, "DWP", person, ordinary)
         for row in appointments:
             if row["person"] != person or row["result"] != "completed":
                 continue
@@ -88,6 +106,25 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                 row["request"] + " travel fare", when, "DWP" if direct else person, "travel provider", cost
             )
             totals["direct" if direct else "cost"] += cost
+            if direct or (facts["expenses_eligible"] and s["expenses"] == "reimburse"):
+                settlement = when if direct else when + timedelta(days=s["expense_lag_days"])
+                lifecycle.append(
+                    dict(
+                        person=person,
+                        request=row["request"],
+                        purpose="direct fare" if direct else "expense reimbursement",
+                        obligation="expense",
+                        payee="travel provider" if direct else person,
+                        eligibility_verified=row["eligible_from"],
+                        activity_agreed=row["eligible_from"],
+                        completed=when,
+                        earned_on=when,
+                        due=when,
+                        settled=settlement,
+                        earned=cost,
+                        paid=cost,
+                    )
+                )
             if facts["expenses_eligible"] and s["expenses"] == "reimburse":
                 account.event(
                     row["request"] + " expense reimbursement",
@@ -98,7 +135,9 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                 )
                 totals["reimbursed"] += cost
         events.extend(account.events)
-        reasons = list(facts.get("unresolved_interactions", [])) if gross else []
+        has_exposure = bool(gross or totals["direct"] or totals["cost"] or totals["reimbursed"])
+        other_unknowns = list(facts.get("unresolved_interactions", [])) if has_exposure else []
+        reasons = other_unknowns.copy()
         late_assessment = (
             s["legal"] != "preferred"
             and totals["paid"] > totals["paid_in_ap"]
@@ -106,7 +145,7 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
         )
         if late_assessment:
             reasons.append("subsequent assessment period needed for income paid after October")
-        unknown_ctr = terms.ctr == "unknown" and gross > 0
+        unknown_ctr = terms.ctr == "unknown" and bool(gross or totals["reimbursed"] or totals["direct"])
         if unknown_ctr:
             reasons.append(f"{data['authority']} Hub income treatment missing for {period.start}")
         net = delta_uc + totals["paid"] + totals["reimbursed"] - totals["cost"]
@@ -117,7 +156,7 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                 pay_eligible=facts["pay_eligible"],
                 expenses_eligible=facts["expenses_eligible"],
                 ordinary_baseline=before,
-                gross_uc_maximum=maximum,
+                gross_uc_maximum=maximum if facts["household"] is not None else None,
                 payable_ordinary_uc=ordinary,
                 change_uc=delta_uc,
                 change_in_cap_reduction=cap_change,
@@ -132,14 +171,14 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                 employee_ni_change=0,
                 employer_ni_change=0,
                 ctr_change=None if unknown_ctr else 0,
-                other_interactions=None if facts.get("unresolved_interactions") and gross else 0,
+                other_interactions=None if other_unknowns else 0,
                 treatment=terms.uc,
                 cap_treatment=terms.benefit_cap,
                 local_ctr_treatment=terms.ctr,
                 tax_ni_basis="illustrative exemption; no separate PAYE or status determination",
                 population=facts["household"] or "non-claimant",
                 employment_status="assumed non-worker",
-                ordinary_earnings=examples[facts["household"]].earnings if facts["household"] else 0,
+                ordinary_earnings=examples[facts["household"]].earnings if facts["household"] else None,
                 resources_after_rent_and_expenses=None
                 if reasons or facts["household"] is None
                 else ordinary
@@ -150,11 +189,27 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                 rent_and_bill_change=0 if not unknown_ctr else None,
                 household_gain=None if reasons else net,
                 reason="; ".join(reasons),
-                essential_social_participation_change=0,
+                essential_floor_change_assumption=0,
+                essential_social_participation_change=None,
+                social_participation_status="unmeasured",
             )
         )
         dates = {period.end, period.payment, *(date.fromisoformat(e["cash_date"]) for e in account.events)}
+        obligations = lifecycle[ledger_start:]
+        dates.update(
+            line[k] for line in obligations for k in ("earned_on", "due", "settled") if line[k] is not None
+        )
+        balances = {"reward": 0, "expense": 0}
         for cutoff in sorted(dates):
+            balance_fields = {}
+            for category in balances:
+                changes = obligation_changes(
+                    [line for line in obligations if line["obligation"] == category],
+                    cutoff,
+                    balances[category],
+                )
+                balances[category] = changes["closing"]
+                balance_fields.update({category + "_" + k: v for k, v in changes.items()})
             cash = 0
             for e in account.events:
                 if date.fromisoformat(e["cash_date"]) <= cutoff:
@@ -166,8 +221,21 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
                     cutoff=cutoff,
                     baseline_cash=baseline_cash,
                     service_cash=cash,
+                    **balance_fields,
                     known_change_before_other_interactions=cash - baseline_cash,
-                    change_after_interactions=None if reasons else cash - baseline_cash,
+                    change_after_interactions=None
+                    if other_unknowns
+                    or unknown_ctr
+                    or (
+                        late_assessment
+                        and any(
+                            line["obligation"] == "reward"
+                            and line["settled"]
+                            and period.end < line["settled"] <= cutoff
+                            for line in obligations
+                        )
+                    )
+                    else cash - baseline_cash,
                 )
             )
     return households, events, lifecycle, cutoffs
@@ -247,6 +315,8 @@ def cost_accounts(s, days, households, completed):
         council_increment=delivery - grant,
         central_increment=increment - delivery + grant,
         central_reimbursement=grant,
+        dwp_increment=increment - delivery,
+        central_delivery_funder_increment=grant,
         operating_cost=recurring,
         operating_pence_per_completion=(
             int((Decimal(recurring) / completed).quantize(Decimal(1), rounding=ROUND_HALF_UP))
@@ -278,7 +348,7 @@ def public_cash(data, fiscal, events, households):
     return sorted(movements, key=lambda r: r["day"])
 
 
-def reader_report(rows):
+def reader_report(rows, households):
     lines = [
         "# October Hub service comparison",
         "",
@@ -310,6 +380,29 @@ def reader_report(rows):
         "An intergovernmental transfer shifts the payer burden and cancels on consolidation. "
         "The R02 annual offset sensitivity has a different population and price year.",
     ]
+    lines += [
+        "",
+        "## Household cash in the preferred comparison",
+        "",
+        "| Participant | Ordinary UC paid | Reward earned | Reward paid | Fare paid directly | Gain after costs |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for h in households:
+        if h["comparison"] == "preferred":
+            cells = [
+                h["person"],
+                *(
+                    gbp(h[k]) if h[k] is not None else "unresolved"
+                    for k in (
+                        "payable_ordinary_uc",
+                        "reward_earned",
+                        "reward_settled",
+                        "direct_to_provider",
+                        "household_gain",
+                    )
+                ),
+            ]
+            lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -333,7 +426,13 @@ def run_service(args, root):
     rules = read_rules(json.loads(raw["rules"]))
     service = service_inputs(data)
     requests = {r["id"]: r for r in data["requests"]}
-    fields(cfg, ("settings", "comparisons"))
+    fields(cfg, ("settings", "comparisons"), ("input_vintage",))
+    vintage = cfg.get("input_vintage", "October-2026-Brent/1")
+    require(
+        vintage == "October-2026-Brent/1" and (data["nation"], data["authority"]) == ("England", "Brent"),
+        "no reviewed service and local-rule input vintage for requested jurisdiction",
+    )
+    require(json.loads(raw["rules"])["vintage"] == "GB-UC-2026-27", "unmatched UC rules vintage")
     require(cfg["comparisons"], "expected at least one comparison")
     tables = {
         k: []
@@ -349,7 +448,9 @@ def run_service(args, root):
             "public_cash",
         )
     }
-    for name, overrides in cfg["comparisons"].items():
+    for name, overrides in sorted(
+        cfg["comparisons"].items(), key=lambda item: (item[0] != "preferred", item[0])
+    ):
         s = cfg["settings"] | overrides
         settings(s)
         appointments, capacity = schedule(data, service, s)
@@ -359,18 +460,36 @@ def run_service(args, root):
         )
         completed = [r for r in appointments if r["result"] == "completed"]
         fiscal, cost = cost_accounts(s, service[0], hh, len(completed))
+        admitted = advice_population(data, s["access"])
+        eligible_spells = [(p, a, b) for p, a, b in service[1].values() if p in admitted]
+        outcomes = Counter(r["result"] for r in appointments)
+        require(len({e["event_id"] for e in events}) == len(events), "duplicate settlement event ID")
         summary = dict(
             provider=s["provider"],
             access=s["access"],
             mechanism=s["mechanism"],
             staff=s["staff"],
-            unique_enrolled=len({p for p, _, _ in service[1].values()}),
-            spells=len(service[1]),
-            active_person_days=sum((b - a).days + 1 for _, a, b in service[1].values()),
+            common_people=len(data["people"]),
+            common_spells=len(service[1]),
+            advice_eligible_people=len(admitted),
+            unique_enrolled=len({p for p, _, _ in eligible_spells}),
+            spells=len(eligible_spells),
+            active_person_days=sum((b - a).days + 1 for _, a, b in eligible_spells),
             stock_denominator_days=(date.fromisoformat(data["end"]) - date.fromisoformat(data["start"])).days
             + 1,
             outcome_unit="one completed one-to-one contact; employment outcome unmeasured",
             requests=len(requests),
+            outside_access=outcomes["outside advice access"],
+            declined=outcomes["declined"],
+            entered_queue=sum(r["admitted_to_queue"] for r in appointments),
+            unable=outcomes["unable"],
+            staff_days=s["staff"] * len(capacity),
+            requested_minutes=sum(r["minutes_requested"] for r in appointments),
+            completed_minutes=sum(r["completed_minutes"] for r in appointments),
+            unit_cost_denominator_completions=len(completed),
+            unit_cost_status="derived synthetic operating cost"
+            if completed
+            else "undefined: zero completed contacts",
             offered=sum(x["offered"] for x in capacity),
             booked=sum(x["booked"] for x in capacity),
             completed=len(completed),
@@ -404,12 +523,13 @@ def run_service(args, root):
             )
     code = code_fingerprint(root)
     provenance = dict(
-        formula_version="hub-service/1",
+        formula_version="hub-service/2",
         code_file_sha256=code,
         sha256_code_fingerprint=digest(json_text(code).encode()),
         input_sha256={k: digest(v) for k, v in raw.items()},
         evidence=meta,
         effective_designs=cfg,
+        input_vintage=vintage,
         service_facts=data,
         settlement_dates="synthetic, including ordinary UC; October UC sensitivity assesses reward settled in the AP; assume same-day reporting",
         units="integer pence unless GBP explicitly labelled",
@@ -419,6 +539,7 @@ def run_service(args, root):
         national_dwp_transfer=national_transfer(),
         external_assurance="pending",
         budget_classification="provisional; HMT and ONS determination required",
+        national_accounts="transfer versus purchase/compensation requires legal delivery form and ONS review; no ESA score",
         social_appraisal="no priced outcome, employment effect, VAT, QALY or displacement estimate",
         review_scope="named October service only; see T12 review in README",
     )
@@ -433,7 +554,7 @@ def run_service(args, root):
     files = {k + ".csv": csv_report(v).encode() for k, v in tables.items()}
     for k, v in (("status", status), ("provenance", provenance), ("offset_sensitivity", bridge)):
         files[k + ".json"] = json_text(v).encode()
-    files["comparison.md"] = reader_report(tables["service"]).encode()
+    files["comparison.md"] = reader_report(tables["service"], tables["households"]).encode()
     files["sha256.json"] = json_text({k: digest(v) for k, v in files.items()}).encode()
     publish(args.output, files)
     return status

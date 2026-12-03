@@ -11,7 +11,7 @@
     "Bea": {"household": "C06", "pay_eligible": true, "expenses_eligible": true, "accessible": true},
     "Cal": {"household": "SYN-no-sessions", "pay_eligible": true, "expenses_eligible": true, "accessible": false},
     "Dee": {"household": null, "pay_eligible": false, "expenses_eligible": false, "accessible": false},
-    "Eli": {"household": "C06", "pay_eligible": true, "expenses_eligible": true, "accessible": true}
+    "Eli": {"access_barrier": "self-reported sustained inability to attend", "household": "C06", "pay_eligible": true, "expenses_eligible": true, "accessible": true}
   },
   "spells": {
     "a1": ["Alex", "2026-10-01", "2026-10-14"],
@@ -23,7 +23,7 @@
   },
   "requests": [
     {"id":"A1","spell":"a1","from":"2026-10-01","activity":"job-search","minutes":240,"intent":"attend","expense":0},
-    {"id":"B1","spell":"b1","from":"2026-10-02","activity":"accredited","minutes":120,"intent":"attend","expense":1200},
+    {"id":"B1","spell":"b1","from":"2026-10-02","activity":"accredited","minutes":120,"intent":"attend","expense":1200,"expense_kind":"travel"},
     {"id":"D1","spell":"d1","from":"2026-10-03","activity":"advice","minutes":60,"intent":"attend","expense":0},
     {"id":"A2","spell":"a1","from":"2026-10-07","activity":"job-search","minutes":240,"intent":"attend","expense":0},
     {"id":"B2","spell":"b1","from":"2026-10-08","activity":"accredited","minutes":120,"intent":"attend","expense":0,"milestone":"course-1"},

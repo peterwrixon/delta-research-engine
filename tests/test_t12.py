@@ -83,7 +83,7 @@ def test_individual_rewards_and_access(bundle, design, alex, bea):
         r = people[person]
         assert int(r["reward_earned"]) == int(r["household_gain"]) == value
         assert int(r["payable_ordinary_uc"]) == (0 if person == "Dee" else 42490)
-        assert r["change_uc"] == r["essential_social_participation_change"] == "0"
+        assert r["change_uc"] == r["essential_floor_change_assumption"] == "0"
     assert [x["result"] for x in rows(bundle, "appointments", "claimants") if x["person"] == "Dee"] == [
         "outside advice access"
     ]
@@ -278,3 +278,197 @@ def test_late_assessed_reward_preserves_october_and_marks_later_uc_unknown(tmp_p
         alex["household_gain"],
     ) == ("0", "6000", "0", "")
     assert "subsequent assessment period" in alex["reason"]
+
+
+def test_issue1_access_populations(bundle):
+    (r,) = rows(bundle, "service", "claimants")
+    assert (r["common_people"], r["common_spells"], r["unique_enrolled"], r["spells"]) == ("5", "6", "4", "5")
+    assert [int(x["active_spells"]) for x in rows(bundle, "capacity", "claimants")] == [4, 4, 4, 4]
+
+
+def test_issue1_expense_only_uncertainty(tmp_path):
+    data, path = new_input(tmp_path, "data/fixtures/hub-service.json")
+    data["people"]["Bea"]["unresolved_interactions"] = ["treatment of expense reimbursement unresolved"]
+    path.write_text(json.dumps(data))
+    out = tmp_path / "expense-only"
+    cli(out, "--cases", path)
+    r = next(x for x in rows(out, "households", "C0") if x["person"] == "Bea")
+    assert (r["reward_earned"], r["direct_to_provider"], r["change_uc"], r["household_gain"]) == (
+        "0",
+        "1200",
+        "0",
+        "",
+    )
+    assert r["reason"] and r["other_interactions"] == ""
+
+
+def test_issue1_known_cutoff_with_later_income(tmp_path):
+    cfg, path = new_input(tmp_path, "config/scenarios/t12-service.json")
+    cfg["comparisons"] = {
+        "late": {
+            "legal": "earnings",
+            "settlement_lag_days": 40,
+            "expenses": "reimburse",
+            "expense_lag_days": 40,
+        }
+    }
+    path.write_text(json.dumps(cfg))
+    out = tmp_path / "late-cost"
+    cli(out, "--scenario", path)
+    r = next(
+        x for x in rows(out, "cash_cutoffs", "late") if x["person"] == "Bea" and x["cutoff"] == "2026-10-31"
+    )
+    assert (r["known_change_before_other_interactions"], r["change_after_interactions"]) == ("-1200", "-1200")
+    assert next(x for x in rows(out, "households", "late") if x["person"] == "Bea")["household_gain"] == ""
+
+
+def test_issue1_social_outcome_unmeasured(bundle):
+    r = next(x for x in rows(bundle, "households", "preferred") if x["person"] == "Cal")
+    assert (r["essential_floor_change_assumption"], r["essential_social_participation_change"]) == ("0", "")
+    assert r["social_participation_status"] == "unmeasured"
+
+
+@pytest.mark.parametrize(
+    "key,value,alex,bea",
+    [
+        ("session_rate", 2000, 8000, 2000),
+        ("session_minutes", 480, 3000, 750),
+        ("session_limit", 3, 4500, 1500),
+        ("ap_cap", 3500, 3500, 1500),
+        ("session_rate", 1501, 6004, 1501),
+    ],
+)
+def test_one_setting_reaches_household_and_payer(tmp_path, key, value, alex, bea):
+    cfg, path = new_input(tmp_path, "config/scenarios/t12-service.json")
+    cfg["comparisons"] = {"control": {}, "one": {key: value}}
+    path.write_text(json.dumps(cfg))
+    out = tmp_path / "one"
+    cli(out, "--scenario", path)
+    h = {r["person"]: int(r["reward_earned"]) for r in rows(out, "households", "one")}
+    assert h["Alex"] == alex and h["Bea"] == bea
+    (costs,) = rows(out, "service", "one")
+    assert int(costs["dwp_increment"]) == alex + bea + 1200
+    assert int(costs["gross_hub_cost"]) == 180000 + alex + bea + 1200
+    assert (
+        sum(int(r["amount"]) for r in rows(out, "public_cash", "one") if r["payer"] == "DWP")
+        == alex + bea + 1200
+    )
+    if value == 1501:
+        assert [
+            r["earned"]
+            for r in rows(out, "lifecycle", "one")
+            if r["person"] == "Bea" and r["obligation"] == "reward"
+        ] == ["751", "750"]
+
+
+def test_person_obligations_reconcile_at_every_cutoff(bundle):
+    for design in ("preferred", "delayed", "unsettled", "C0", "C4d"):
+        prior = {}
+        for r in rows(bundle, "cash_cutoffs", design):
+            for category in ("reward", "expense"):
+                opening, award, settled, closing, due = [
+                    int(r[category + "_" + k])
+                    for k in ("opening", "awarded", "settled", "closing", "due_unpaid")
+                ]
+                key = (r["person"], category)
+                assert opening == prior.get(key, 0)
+                assert opening + award - settled == closing and 0 <= due <= closing
+                prior[key] = closing
+        assert prior["Alex", "reward"] == (6000 if design == "unsettled" else 0)
+    b = next(
+        r
+        for r in rows(bundle, "cash_cutoffs", "delayed")
+        if r["person"] == "Bea" and r["cutoff"] == "2026-10-31"
+    )
+    assert (b["reward_closing"], b["expense_closing"], b["expense_due_unpaid"]) == ("1500", "1200", "1200")
+
+
+def test_extensions_residual_penny_and_same_day(tmp_path):
+    cfg, path = new_input(tmp_path, "config/scenarios/t12-service.json")
+    cfg["settings"]["common_admin"] += 1
+    cfg["comparisons"] = {
+        "part": {"central_share_percent": 50, "due_days": 0},
+        **{e: {"extensions": [e]} for e in ("wallet", "licence", "incubation")},
+    }
+    path.write_text(json.dumps(cfg))
+    out = tmp_path / "penny"
+    cli(out, "--scenario", path)
+    (s,) = rows(out, "service", "part")
+    assert (
+        s["central_reimbursement"],
+        s["council_increment"],
+        s["dwp_increment"],
+        s["consolidated_increment"],
+    ) == ("90001", "90000", "8700", "188701")
+    for r in rows(out, "lifecycle", "part"):
+        assert r["earned_on"] == r["due"] == r["settled"]
+    for name, price in (("wallet", 10000), ("licence", 5000), ("incubation", 20000)):
+        f = rows(out, "fiscal", name)
+        assert [(r["item"], int(r["amount"])) for r in f if r["category"] == "extension"] == [(name, price)]
+        assert [int(r["amount"]) for r in f if r["item"].startswith("common administration")] == [3001, 3000]
+
+
+def test_arm_order_and_approved_self_paced(tmp_path):
+    data, inp = new_input(tmp_path, "data/fixtures/hub-service.json")
+    next(r for r in data["requests"] if r["id"] == "A3")["activity"] = "approved-learning"
+    inp.write_text(json.dumps(data))
+    cfg, path = new_input(tmp_path, "config/scenarios/t12-service.json")
+    cfg["comparisons"] = {"C3": {"mechanism": "C3"}, "preferred": {}}
+    for order in ("forward", "reverse"):
+        path.write_text(json.dumps(cfg))
+        cli(tmp_path / order, "--scenario", path, "--cases", inp)
+        cfg["comparisons"] = dict(reversed(list(cfg["comparisons"].items())))
+    for file in (tmp_path / "forward").glob("*.csv"):
+        assert file.read_bytes() == (tmp_path / "reverse" / file.name).read_bytes()
+    for design, earned in (("preferred", "6000"), ("C3", "0")):
+        assert (
+            next(r for r in rows(tmp_path / "forward", "households", design) if r["person"] == "Alex")[
+                "reward_earned"
+            ]
+            == earned
+        )
+
+
+@pytest.mark.parametrize(
+    "edit,reason",
+    [
+        ({"expense_kind": "childcare"}, "only travel costs supported"),
+        ({"from": "2026-09-30"}, "outside spell"),
+        ({"expense": -1}, "expense"),
+        ({"expense": True}, "expense"),
+    ],
+)
+def test_invalid_claim_has_no_output(tmp_path, edit, reason):
+    d, path = new_input(tmp_path, "data/fixtures/hub-service.json")
+    d["requests"][0].update(edit)
+    path.write_text(json.dumps(d))
+    out = tmp_path / "bad"
+    res = cli(out, "--cases", path, check=False)
+    assert res.returncode and reason in res.stderr and not out.exists()
+
+
+def test_unknown_geography_and_vintage(tmp_path):
+    data, path = new_input(tmp_path, "data/fixtures/hub-service.json")
+    data.update(nation="Scotland", authority="Glasgow City")
+    path.write_text(json.dumps(data))
+    cfg, config = new_input(tmp_path, "config/scenarios/t12-service.json")
+    cfg["input_vintage"] = "November"
+    config.write_text(json.dumps(cfg))
+    for flag, inp in (("--cases", path), ("--scenario", config)):
+        out = tmp_path / "unsupported"
+        assert cli(out, flag, inp, check=False).returncode and not out.exists()
+
+
+def test_nonclaimant_cash_preserves_unknown_absolute_resources(tmp_path):
+    facts, path = new_input(tmp_path, "data/fixtures/hub-service.json")
+    facts["people"]["Dee"]["pay_eligible"] = True
+    path.write_text(json.dumps(facts))
+    out = tmp_path / "nonclaimant"
+    cli(out, "--cases", path)
+    dee = next(r for r in rows(out, "households", "C1") if r["person"] == "Dee")
+    assert (dee["payable_ordinary_uc"], dee["reward_settled"], dee["household_gain"]) == ("0", "7500", "7500")
+    assert (dee["gross_uc_maximum"], dee["ordinary_earnings"], dee["resources_after_rent_and_expenses"]) == (
+        "",
+        "",
+        "",
+    )
