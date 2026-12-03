@@ -181,3 +181,36 @@ def test_duplicate_credit_field(tmp_path):
                   '"current_credit": 10000, "current_credit": 7000', 1))
     result = run(out,"--cases",inp, check=False)
     assert result.returncode and "duplicate JSON field current_credit" in result.stderr and not out.exists()
+
+
+@pytest.mark.parametrize("call_pence", [50000, 50001])
+def test_guarantee_call_at_limit_and_one_penny_over(tmp_path, call_pence):
+    data = read("data/fixtures/housing-events.json")
+    events = data["cases"]["guarantee-called"]
+    call = next(event for event in events if event[1] == "verified-call")
+    call[2] = call_pence
+    inp, out = tmp_path / "events.json", tmp_path / "result"
+    inp.write_text(json.dumps(data))
+    result = run(out, "--events", inp, check=False)
+
+    if call_pence > 50000:
+        assert result.returncode != 0
+        assert "payment exceeds outstanding balance" in result.stderr
+        assert not out.exists()
+        return
+
+    assert result.returncode == 0, result.stderr
+    ledger = [r for r in csv_rows(out, "housing_events.csv") if r["case_id"] == "guarantee-called"]
+    assert [(r["event"], r["amount"], r["gross_cash"], r["guarantee_exposure"]) for r in ledger] == [
+        ("commit", "50000", "0", "50000"),
+        ("verified-call", "50000", "50000", "0"),
+        ("expire", "0", "0", "0"),
+    ]
+
+
+def test_brent_full_local_funding(cases):
+    row = cases["other-authority", "full-local"]
+    assert (row["authority"], row["eligible_liability"], row["central_grant"]) == ("Brent", "2100", "0")
+    for key in ("baseline_calculated_ctr", "additional_credit", "local_increment", "consolidated_increment"):
+        assert row[key] == ""
+    assert row["unresolved"] == "no adopted rule indexed for this nation and authority"

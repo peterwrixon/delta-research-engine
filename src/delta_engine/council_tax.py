@@ -113,7 +113,8 @@ def compare_bill(f, name, option, rules):
     if "grant_date" in option:
         require(central_percent > 0 and date.fromisoformat(option["grant_date"]) >= date.fromisoformat(f["end"]),
                 "grant settlement must cover an accrued period")
-    old_due = new_due = new = delta = grant = local = None
+    old_due = new_due = new = delta = local = None
+    grant = 0 if central_percent == 0 else None
     if current is not None:
         ceiling = eligible - f["other_relief"]
         old_due = ceiling - current

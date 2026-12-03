@@ -26,6 +26,7 @@ def event_ledger(data):
     rows = []
     for case, events in data["cases"].items():
         exposure = debt = unpaid = 0
+        guarantee_open = False
         seen = set()
         last = date.min
         for day, kind, value in events:
@@ -38,9 +39,11 @@ def event_ledger(data):
             source, basis, payer, payee = EVENTS[kind]
             if kind == "commit":
                 exposure += value
+                guarantee_open = guarantee_open or value > 0
             elif kind == "expire":
-                require(value == 0 and exposure > 0, "expiry releases remaining commitment")
+                require(value == 0 and guarantee_open, "expiry releases remaining commitment")
                 value, exposure = exposure, 0
+                guarantee_open = False
             elif kind == "verified-call":
                 exposure -= value
             elif kind == "advance":
