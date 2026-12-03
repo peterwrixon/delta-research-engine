@@ -8,6 +8,7 @@ import tomllib
 from .council_report import run_council
 from .basket_report import run_baskets
 from .bundle import code_fingerprint, digest, json_text, publish, require_checkout
+from .hub_service_report import run_service
 from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
@@ -108,6 +109,10 @@ def run(case_path, scenario_path, output, root):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="delta-engine")
     commands = parser.add_subparsers(dest="command", required=True)
+    service = commands.add_parser("hub-service", help="compare finite Hub service capacity, payments and costs")
+    service.add_argument("--cases", type=Path, default=Path("data/fixtures/hub-service.json"))
+    service.add_argument("--scenario", type=Path, default=Path("config/scenarios/t12-service.json"))
+    service.add_argument("--output", type=Path, required=True)
     council = commands.add_parser("council-tax", help="compare local bills, relief and public funding")
     council.add_argument("--cases", type=Path, default=Path("data/fixtures/council-tax.json"))
     council.add_argument("--scenario", type=Path, default=Path("config/scenarios/t11.json"))
@@ -132,6 +137,10 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "hub-service":
+            status = run_service(args, Path.cwd())
+            print(f"{status['comparisons']} local service comparisons in {args.output}")
+            return
         if args.command == "council-tax":
             status = run_council(args, Path.cwd())
             print(f"{status['comparisons']} Council Tax comparisons in {args.output}")

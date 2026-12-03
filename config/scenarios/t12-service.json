@@ -1,0 +1,124 @@
+{
+  "settings": {
+    "provider": "council hub and local training spoke",
+    "access": "universal",
+    "staff": 3,
+    "slots_per_staff_day": 1,
+    "accessible_slots_day": 1,
+    "slot_minutes": 240,
+    "mechanism": "C4a",
+    "legal": "preferred",
+    "expenses": "direct",
+    "due_days": 2,
+    "settlement_lag_days": 0,
+    "expense_lag_days": 0,
+    "central_share_percent": 0,
+    "extensions": [],
+    "session_rate": 1500,
+    "session_minutes": 240,
+    "ap_cap": 15000,
+    "session_limit": 10,
+    "monthly_flat": 7500,
+    "training_stipend": 13000,
+    "training_bonus": 40000,
+    "onboarding": 15000,
+    "flex_monthly": 10000,
+    "flex_bonus": 15000,
+    "setup": 50000,
+    "transition": 12000,
+    "staff_day": 8000,
+    "estate_day": 4000,
+    "common_admin": 6000,
+    "current_service": 100000,
+    "extension_costs": {
+      "wallet": 10000,
+      "licence": 5000,
+      "incubation": 20000
+    },
+    "modular": true,
+    "include_community": false
+  },
+  "comparisons": {
+    "preferred": {},
+    "less-staff": {
+      "staff": 1
+    },
+    "claimants": {
+      "access": "claimants"
+    },
+    "remote": {
+      "provider": "remote accessible advisers",
+      "accessible_slots_day": 3,
+      "estate_day": 1000
+    },
+    "simple": {
+      "provider": "single advice desk",
+      "staff": 1,
+      "accessible_slots_day": 0,
+      "estate_day": 2000
+    },
+    "C0": {
+      "mechanism": "C0"
+    },
+    "C1": {
+      "mechanism": "C1"
+    },
+    "C2": {
+      "mechanism": "C2"
+    },
+    "C3": {
+      "mechanism": "C3"
+    },
+    "C4b": {
+      "mechanism": "C4b"
+    },
+    "C4c": {
+      "mechanism": "C4c"
+    },
+    "C4d": {
+      "mechanism": "C4d"
+    },
+    "earnings": {
+      "legal": "earnings"
+    },
+    "offset": {
+      "legal": "offset"
+    },
+    "unknown-local": {
+      "legal": "earnings-unknown-ctr"
+    },
+    "delayed": {
+      "settlement_lag_days": 30,
+      "expenses": "reimburse",
+      "expense_lag_days": 30
+    },
+    "reimbursed": {
+      "expenses": "reimburse"
+    },
+    "self-funded": {
+      "expenses": "self"
+    },
+    "shared-funding": {
+      "central_share_percent": 100
+    },
+    "extensions": {
+      "extensions": [
+        "wallet",
+        "licence",
+        "incubation"
+      ]
+    },
+    "unsettled": {
+      "settlement_lag_days": null
+    },
+    "no-staff": {
+      "staff": 0
+    },
+    "whole-sessions": {
+      "modular": false
+    },
+    "community-appraisal": {
+      "include_community": true
+    }
+  }
+}

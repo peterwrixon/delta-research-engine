@@ -1,7 +1,7 @@
 """GB case-period arithmetic. All monetary values are integer pence."""
 
 from calendar import monthrange
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Literal
 
@@ -194,7 +194,8 @@ class Award:
         return None if self.payable_uc is None else self.payable_uc + self.hub.gross + self.hub.reimbursement
 
 
-def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> Award:
+def calculate(household: Household, rules: Rules, policy: Policy = Policy(), *,
+              hub_payment_pence: int | None = None) -> Award:
     household.validate()
     if not rules.applies(household):
         raise ValueError(f"no supported rule vintage for {household.jurisdiction} AP {household.ap_start}")
@@ -242,6 +243,12 @@ def calculate(household: Household, rules: Rules, policy: Policy = Policy()) -> 
         housing = housing_amounts(household.eligible_housing, rules.housing, policy.mode, policy.amount)
     maximum = standard + child + reimbursement + lcwra + carer + housing.element
     hub = hub_payment(household.participant, policy.hub)
+    if hub_payment_pence is not None:
+        if (policy.hub is None or household.participant is None or household.participant.sessions
+                or type(hub_payment_pence) is not int or hub_payment_pence < 0
+                or (hub_payment_pence and not household.participant.eligible)):
+            raise ValueError("independently earned Hub award requires matching participant and empty session ledger")
+        hub = replace(hub, gross=hub_payment_pence)
     earnings = assessment.earnings if assessment else household.earnings
     if policy.hub and policy.hub.uc == "assessed_earnings":
         earnings += hub.gross

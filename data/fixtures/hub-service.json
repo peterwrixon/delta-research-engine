@@ -1,0 +1,35 @@
+{
+  "name": "October advice and learning pilot",
+  "nation": "England",
+  "authority": "Brent",
+  "start": "2026-10-01",
+  "end": "2026-10-31",
+  "ordinary_payment": "2026-11-07",
+  "days": ["2026-10-06", "2026-10-13", "2026-10-20", "2026-10-27"],
+  "people": {
+    "Alex": {"household": "P2-C07", "pay_eligible": true, "expenses_eligible": true, "accessible": false},
+    "Bea": {"household": "C06", "pay_eligible": true, "expenses_eligible": true, "accessible": true},
+    "Cal": {"household": "SYN-no-sessions", "pay_eligible": true, "expenses_eligible": true, "accessible": false},
+    "Dee": {"household": null, "pay_eligible": false, "expenses_eligible": false, "accessible": false},
+    "Eli": {"household": "C06", "pay_eligible": true, "expenses_eligible": true, "accessible": true}
+  },
+  "spells": {
+    "a1": ["Alex", "2026-10-01", "2026-10-14"],
+    "a2": ["Alex", "2026-10-18", "2026-10-31"],
+    "b1": ["Bea", "2026-10-01", "2026-10-31"],
+    "c1": ["Cal", "2026-10-01", "2026-10-31"],
+    "d1": ["Dee", "2026-10-01", "2026-10-31"],
+    "e1": ["Eli", "2026-10-01", "2026-10-31"]
+  },
+  "requests": [
+    {"id":"A1","spell":"a1","from":"2026-10-01","activity":"job-search","minutes":240,"intent":"attend","expense":0},
+    {"id":"B1","spell":"b1","from":"2026-10-02","activity":"accredited","minutes":120,"intent":"attend","expense":1200},
+    {"id":"D1","spell":"d1","from":"2026-10-03","activity":"advice","minutes":60,"intent":"attend","expense":0},
+    {"id":"A2","spell":"a1","from":"2026-10-07","activity":"job-search","minutes":240,"intent":"attend","expense":0},
+    {"id":"B2","spell":"b1","from":"2026-10-08","activity":"accredited","minutes":120,"intent":"attend","expense":0,"milestone":"course-1"},
+    {"id":"C1","spell":"c1","from":"2026-10-12","activity":"job-search","minutes":240,"intent":"decline","expense":0},
+    {"id":"E1","spell":"e1","from":"2026-10-13","activity":"advice","minutes":60,"intent":"unable","expense":0},
+    {"id":"A3","spell":"a2","from":"2026-10-18","activity":"plan","minutes":240,"intent":"attend","expense":0},
+    {"id":"A4","spell":"a2","from":"2026-10-22","activity":"job-search","minutes":240,"intent":"attend","expense":0}
+  ]
+}
