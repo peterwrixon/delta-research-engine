@@ -1,0 +1,168 @@
+{
+  "defaults": {
+    "journey": "B1-return",
+    "person": "Bea",
+    "appointment": "B1",
+    "service_arm": "remote",
+    "linked_purposes": [
+      "Hub training"
+    ],
+    "date": "2026-10-06",
+    "location": "spoke",
+    "mode": "accessible bus return",
+    "zone": "Brent A",
+    "route": "available",
+    "accessible": true,
+    "can_use_remote": false,
+    "fare": 1200,
+    "opening_cash": 0,
+    "instrument": "direct",
+    "ticket_usable": true,
+    "issue_time": "08:30",
+    "departure": "09:00",
+    "return_time": "15:00",
+    "outcome": "conditional",
+    "cover": null,
+    "payer": "DWP",
+    "claim_cancelled_travel": true
+  },
+  "comparisons": {
+    "spoke-direct": {},
+    "home": {
+      "location": "home",
+      "mode": "online",
+      "can_use_remote": true
+    },
+    "prepaid": {
+      "instrument": "prepaid"
+    },
+    "advance": {
+      "instrument": "advance"
+    },
+    "late-advance": {
+      "instrument": "advance",
+      "issue_time": "09:30"
+    },
+    "reimbursement-no-float": {
+      "instrument": "reimburse"
+    },
+    "self-no-float": {
+      "instrument": "self"
+    },
+    "reimbursement-with-float": {
+      "instrument": "reimburse",
+      "opening_cash": 1200
+    },
+    "self-with-float": {
+      "instrument": "self",
+      "opening_cash": 1200
+    },
+    "existing-pass": {
+      "cover": {
+        "beneficiary": "Bea",
+        "start": "2026-10-01",
+        "end": "2026-10-31",
+        "zone": "Brent A",
+        "purpose": "Hub training",
+        "accessible": true,
+        "amount": 1200,
+        "price": 0,
+        "payer": "council",
+        "existing": true
+      }
+    },
+    "partial-pass": {
+      "cover": {
+        "beneficiary": "Bea",
+        "start": "2026-10-01",
+        "end": "2026-10-31",
+        "zone": "Brent A",
+        "purpose": "Hub training",
+        "accessible": true,
+        "amount": 500,
+        "price": 0,
+        "payer": "council",
+        "existing": true
+      }
+    },
+    "school-pass": {
+      "cover": {
+        "beneficiary": "child",
+        "start": "2026-10-01",
+        "end": "2026-10-31",
+        "zone": "Brent A",
+        "purpose": "school",
+        "accessible": true,
+        "amount": 1200,
+        "price": 0,
+        "payer": "council",
+        "existing": true
+      }
+    },
+    "unverified-pass": {
+      "cover": "unknown",
+      "outcome": "observed-completed"
+    },
+    "unknown-fare": {
+      "fare": null,
+      "outcome": "observed-completed"
+    },
+    "new-pass": {
+      "cover": {
+        "beneficiary": "Bea",
+        "start": "2026-10-01",
+        "end": "2026-10-31",
+        "zone": "Brent A",
+        "purpose": "Hub training",
+        "accessible": true,
+        "amount": 1200,
+        "price": 1650,
+        "payer": "council",
+        "existing": false
+      }
+    },
+    "two-purposes": {
+      "linked_purposes": [
+        "Hub training",
+        "library visit"
+      ]
+    },
+    "unusable-ticket": {
+      "ticket_usable": false
+    },
+    "rural-accessible": {
+      "fare": 3200,
+      "zone": "rural test zone",
+      "mode": "accessible taxi return",
+      "payer": "council"
+    },
+    "no-route": {
+      "route": "unavailable"
+    },
+    "usable-remote-fallback": {
+      "route": "unavailable",
+      "can_use_remote": true
+    },
+    "unknown-route": {
+      "route": "unknown",
+      "outcome": "observed-completed"
+    },
+    "cancelled-after-trip": {
+      "outcome": "cancelled-after-trip",
+      "instrument": "reimburse",
+      "opening_cash": 1200
+    },
+    "cancelled-no-refund": {
+      "outcome": "cancelled-after-trip",
+      "instrument": "reimburse",
+      "opening_cash": 1200,
+      "claim_cancelled_travel": false
+    },
+    "declined": {
+      "outcome": "declined"
+    },
+    "unable": {
+      "outcome": "unable"
+    }
+  }
+}

@@ -98,7 +98,7 @@ def household_accounts(name, data, s, appointments, requests, rewards, examples,
             if row["person"] != person or row["result"] != "completed":
                 continue
             cost = requests[row["request"]]["expense"]
-            if not cost:
+            if not cost or s.get("participant_location") == "home":
                 continue
             when = row["booked_date"]
             direct = facts["expenses_eligible"] and s["expenses"] == "direct"

@@ -55,11 +55,13 @@ def settings(s):
             "modular",
             "include_community",
         ),
+        ("participant_location",),
     )
     require(
         type(s["modular"]) is bool and type(s["include_community"]) is bool,
         "expected boolean pathway switches",
     )
+    require(s.get("participant_location", "spoke") in {"spoke", "home"}, "unknown participant location")
     for key in (*MONEY, *COUNTS):
         check_integer(key, s[key], int(key in ("session_minutes", "slot_minutes")))
     if s["settlement_lag_days"] is not None:

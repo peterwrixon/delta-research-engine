@@ -9,6 +9,7 @@ from .council_report import run_council
 from .basket_report import run_baskets
 from .bundle import code_fingerprint, digest, json_text, publish, require_checkout
 from .hub_service_report import run_service
+from .hub_travel import run_travel
 from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
@@ -113,6 +114,9 @@ def main(argv=None):
     service.add_argument("--cases", type=Path, default=Path("data/fixtures/hub-service.json"))
     service.add_argument("--scenario", type=Path, default=Path("config/scenarios/t12-service.json"))
     service.add_argument("--output", type=Path, required=True)
+    travel = commands.add_parser("hub-travel", help="compare access and cash for a return journey")
+    travel.add_argument("--cases", type=Path, default=Path("data/fixtures/hub-travel.json"))
+    travel.add_argument("--output", type=Path, required=True)
     council = commands.add_parser("council-tax", help="compare local bills, relief and public funding")
     council.add_argument("--cases", type=Path, default=Path("data/fixtures/council-tax.json"))
     council.add_argument("--scenario", type=Path, default=Path("config/scenarios/t11.json"))
@@ -137,6 +141,9 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "hub-travel":
+            run_travel(args, Path.cwd())
+            return
         if args.command == "hub-service":
             status = run_service(args, Path.cwd())
             print(f"{status['comparisons']} local service comparisons in {args.output}")

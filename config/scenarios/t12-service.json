@@ -48,6 +48,7 @@
       "access": "claimants"
     },
     "remote": {
+      "participant_location": "home",
       "provider": "remote accessible advisers",
       "accessible_slots_day": 3,
       "estate_day": 1000

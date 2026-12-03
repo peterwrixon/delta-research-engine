@@ -1,0 +1,13 @@
+{
+  "pack_sha256": "2afb45aee6c218210db7f19a0837ff805901b31ff097d2058a379288d36c2fb3",
+  "members": {
+    "00_sources.csv": "d5f84b13a7b33efedcab4359c56b5b1a230ede5915ff95b12a6138cf46e04647",
+    "3B_claims.csv": "8b24d46aa135f40b2aba5d1eb48f5718213db81ae0757382319fb7db99d3802f",
+    "3D_comparator.md": "9ed2b49302c9cca641d17cc4e6c5eb6ec52ea42a2975b7b2751222a832a5a384",
+    "P3-H_Stage4_technical_handoff.md": "3421cfccbe4d3830ac0a4ff63648d6b4cc3a1c2016b3e56f052781d57ffeb84a"
+  },
+  "mapping": "4A-03 suboption map ELS-06.01\u2013.04, HUB-01.03; HUB-B",
+  "evidence": "P2-C-028 / P2-TRAVEL / P2-EXP: travel barriers and expense support. No individual fare, route availability, local pass entitlement or binding statutory disregard follows.",
+  "basis": "One October 2026 return journey linked to the named T12 booking. Times, accessibility, method, cover, price, opening cash and ticket terms are synthetic. Fare includes both legs. No ordinary basket payment assumed.",
+  "approval": "Founder direction to model necessary travel protection. Instruments, prices and funding are unratified engineering scenarios."
+}

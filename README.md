@@ -450,3 +450,7 @@ The [criterion matrix and review evidence](review/T12-issue1.md) cover the 3 Dec
 To reproduce from a clean clone, prepare the T07 inputs as above, then run `sh scripts/review_t12_issue1.sh outputs/review`. An optional second argument points to the retained T12-base witness directory. The script checks the pinned runtime, suite, historical replays, inherited comparisons, two complete service runs and nine additional variants. Use a fresh destination for each invocation.
 
 The claimant-only arm now reports four eligible people and five spells. Common population remains five people and six spells. Household output preserves uncertainty on expense-only cases, keeps known cash by date, and distinguishes the assumed protected floor from unmeasured participation. An unclaimed award has no ordinary payment event. Open `outputs/review/first/comparison.md` for the participant view and `cash_cutoffs.csv` for reward and expense balances.
+
+### T12 · getting to the appointment
+
+Run `venv/bin/delta-engine hub-travel --output outputs/travel` for a participant-facing comparison of tickets, advances and travel expenses. Read [the travel review](review/T12-travel.md) for the boarding assumptions, the £12 remote-service correction, and the inherited checks. Each row is a separate counterfactual for a return trip. The service-wide remote arm assumes home attendance.
