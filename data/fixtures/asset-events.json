@@ -1,0 +1,428 @@
+{
+  "defaults": {
+    "household": "house-A",
+    "item": "washing machine",
+    "need": "incident failure",
+    "day": "2026-10-03",
+    "issue": "2026-10-03",
+    "attempt": "2026-10-04",
+    "eligible": true,
+    "eligibility_basis": "synthetic approved essentials grant",
+    "prior_usable": false,
+    "other_responsibility": "none confirmed",
+    "prior_help": 0,
+    "contribution": 0,
+    "ordinary_claim": "C01",
+    "baseline_quote": "retail-washer",
+    "baseline_delay": 3,
+    "replacement": "installed-washer",
+    "refurb": "refurb",
+    "repair": "repair",
+    "repairable": true,
+    "supplied": true,
+    "take_up": true,
+    "shipment": null,
+    "success_delay": 1,
+    "replace_delay": 3,
+    "refurb_delay": 2,
+    "previous_event": null,
+    "locality": "Outside M25, England; synthetic supplier area",
+    "functional_need": "wash household clothes",
+    "prior_reference": null,
+    "contribution_reference": null,
+    "access_required": true
+  },
+  "events": {
+    "failure": {},
+    "move": {
+      "household": "new-home",
+      "need": "first furnishing",
+      "ordinary_claim": null,
+      "replacement": "move-washer",
+      "baseline_quote": "move-washer",
+      "day": "2026-10-05",
+      "issue": "2026-10-05",
+      "attempt": "2026-10-06"
+    },
+    "repeat": {
+      "day": "2026-10-22",
+      "issue": "2026-10-22",
+      "attempt": "2026-10-23",
+      "previous_event": "failure"
+    },
+    "bed": {
+      "household": "new-home",
+      "item": "bed",
+      "need": "first furnishing",
+      "ordinary_claim": null,
+      "replacement": "bed",
+      "baseline_quote": "bed",
+      "shipment": "move-load",
+      "functional_need": "safe place to sleep"
+    },
+    "fridge": {
+      "household": "new-home",
+      "item": "fridge",
+      "need": "first furnishing",
+      "ordinary_claim": null,
+      "replacement": "fridge",
+      "baseline_quote": "fridge",
+      "shipment": "move-load",
+      "functional_need": "keep food cold"
+    },
+    "backlog": {
+      "need": "existing backlog",
+      "household": "house-B",
+      "ordinary_claim": null
+    }
+  },
+  "quotes": {
+    "retail-washer": {
+      "item": 25000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "included",
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 60,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "installed-washer": {
+      "item": 25000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "included",
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 60,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "move-washer": {
+      "item": 30000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "included",
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 60,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "refurb": {
+      "item": 16000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "included",
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 24,
+      "safety": "synthetic electrical safety check, installed and warranted for 12 months",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "bed": {
+      "item": 10000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "shared shipment",
+      "installation": "included",
+      "removal": "excluded",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 48,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "fridge": {
+      "item": 19000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "shared shipment",
+      "installation": "included",
+      "removal": "excluded",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 48,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "unpriced-install": {
+      "item": 22500,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "included",
+      "installation": null,
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 60,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "repair": {
+      "item": 0,
+      "diagnosis": 10900,
+      "parts": 5000,
+      "labour": "included",
+      "delivery": "included",
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 18,
+      "safety": "engineer confirms safe before return to use",
+      "availability": "one diagnostic visit assumed",
+      "accessible": true,
+      "warranty_months": 3
+    },
+    "warranty": {
+      "item": 0,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": "included",
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 12,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    },
+    "rural": {
+      "item": 25000,
+      "diagnosis": 0,
+      "parts": 0,
+      "labour": 0,
+      "delivery": 3500,
+      "installation": "included",
+      "removal": "included",
+      "warranty": "included",
+      "administration": "excluded",
+      "life_months": 60,
+      "safety": "installed and tested",
+      "availability": "synthetic local supplier available",
+      "accessible": true,
+      "warranty_months": 12
+    }
+  },
+  "shipments": {
+    "move-load": {
+      "household": "new-home",
+      "day": "2026-10-03",
+      "amount": 2000
+    }
+  },
+  "comparisons": {
+    "repair-success": {
+      "events": [
+        "failure"
+      ],
+      "route": "repair-success"
+    },
+    "repair-failure": {
+      "events": [
+        "failure"
+      ],
+      "route": "repair-failure"
+    },
+    "replace": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace"
+    },
+    "refurbished": {
+      "events": [
+        "failure"
+      ],
+      "route": "refurbished"
+    },
+    "P3-HH-04-grant": {
+      "events": [
+        "move"
+      ],
+      "route": "replace"
+    },
+    "P3-HH-04-mixed": {
+      "events": [
+        "move"
+      ],
+      "route": "replace",
+      "advance_limit": 10000
+    },
+    "move-bundle": {
+      "events": [
+        "bed",
+        "fridge"
+      ],
+      "route": "replace"
+    },
+    "repeat-failure": {
+      "events": [
+        "failure",
+        "repeat"
+      ],
+      "route": "repair-success"
+    },
+    "backlog": {
+      "events": [
+        "backlog"
+      ],
+      "route": "refurbished"
+    },
+    "warranty": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "other_responsibility": "warranty confirmed"
+      }
+    },
+    "landlord": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "other_responsibility": "landlord confirmed"
+      }
+    },
+    "prior-usable": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "prior_usable": true
+      }
+    },
+    "no-take-up": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "take_up": false
+      }
+    },
+    "no-repair": {
+      "events": [
+        "failure"
+      ],
+      "route": "repair-success",
+      "facts": {
+        "repairable": false
+      }
+    },
+    "partial-help": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "prior_help": 7000,
+        "contribution": 3000,
+        "prior_reference": "local award 01",
+        "contribution_reference": "household cash 01"
+      }
+    },
+    "full-help": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "prior_help": 30000,
+        "prior_reference": "local award 01"
+      }
+    },
+    "help-unknown": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "prior_help": null
+      }
+    },
+    "rural": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "replacement": "rural"
+      }
+    },
+    "install-unknown": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "replacement": "unpriced-install"
+      }
+    },
+    "supply-unknown": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "supplied": false
+      }
+    },
+    "responsibility-unknown": {
+      "events": [
+        "failure"
+      ],
+      "route": "replace",
+      "facts": {
+        "other_responsibility": "unknown"
+      }
+    }
+  },
+  "repair_sensitivity": {
+    "event": "failure",
+    "probability_percent": [
+      0,
+      40,
+      60,
+      100
+    ]
+  }
+}

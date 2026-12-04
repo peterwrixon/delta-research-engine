@@ -454,3 +454,7 @@ The claimant-only arm now reports four eligible people and five spells. Common p
 ### T12 · getting to the appointment
 
 Run `venv/bin/delta-engine hub-travel --output outputs/travel` for a participant-facing comparison of tickets, advances and travel expenses. Read [the travel review](review/T12-travel.md) for the boarding assumptions, the £12 remote-service correction, and the inherited checks. Each row is a separate counterfactual for a return trip. The service-wide remote arm assumes home attendance.
+
+### T13 · essential household assets
+
+Run `venv/bin/delta-engine assets --output outputs/assets`. The comparison follows each household from a dated need to restored use, supplier payment and any borrower debt at issue. To vary the local quote or success assumption, pass a copy of `data/fixtures/asset-events.json` with `--cases`. P3-HH-03 and P3-HH-04 have independent controls. [Worked examples, evidence and reproduction commands](review/T13-assets.md)

@@ -1,0 +1,28 @@
+{
+  "pack_sha256": "2afb45aee6c218210db7f19a0837ff805901b31ff097d2058a379288d36c2fb3",
+  "members": {
+    "P3-B_Scottish_award_cells.csv": "f13ce330fd1c0af007f3a1201538fd22b4b57901251d64d8ca184b550b00c594",
+    "P3-B_Essential_household_assets.md": "aba4b6e495d839ce10979b08da58cd482de9d1895f549091fc0bc5a01a0f4f76",
+    "P3-H_Stage4_technical_handoff.md": "3421cfccbe4d3830ac0a4ff63648d6b4cc3a1c2016b3e56f052781d57ffeb84a",
+    "3D_additional_cases.csv": "ed069998855d4f867b0ba467b82ce7b16933e3c6f1b5f115fa6c38da479efa07",
+    "3B_figures.csv": "c107955d5f38af178eee18363096cee287bb7c4ff08d85771c5a999197ee4347",
+    "00_sources.csv": "d5f84b13a7b33efedcab4359c56b5b1a230ede5915ff95b12a6138cf46e04647"
+  },
+  "washing_machine": {
+    "item": "Washing Machine",
+    "year": "2025-26",
+    "quantity_cell": "T44 G8",
+    "quantity": "19455",
+    "value_cell": "T46 E8",
+    "GBP": "4363344",
+    "mean_GBP": "224.28",
+    "source_id": "P3-CCG",
+    "workbook_sha256": "9da4a81279d6b473fe9559d66004c4603b9f1b227004635a6dc5b4dd674dfe3f"
+  },
+  "price_locator": "P3-PRICEX \u00a715, outside M25, VAT inclusive call-out/labour; P3-F-021 / P3-N-021. \u00a3109 per attempt. Parts additional.",
+  "benchmark_locator": "P3-CCG Scotland 2025/26, T44 G8 rounded published count and T46 E8 recorded GBP value. P3-F-017 / P3-N-017.",
+  "contract": "P3-B; P3-H independent asset events; 3D_additional_cases.csv P3-HH-03 and P3-HH-04; 4A-03 AST-01.01\u2013.06",
+  "basis": "All other quotes, fulfilment and restoration dates, take-up, duration, event incidence, funding and approval in this fixture are illustrative. Installed retail and refurbished quotes are local scenario prices, not Scottish award rates.",
+  "comparator": "Household can purchase at the synthetic retail quote and pay the balance after any confirmed award; an existing warranty or landlord remedy comes first. Issued invoices settle in full on the recorded funding date. Where funding or a required price is unknown, only conditional availability is given.",
+  "finance": "Local illustrative asset fund grants or lends to the household by settling the supplier invoice directly. A confirmed prior local award is applied by the council to that same invoice on both sides. Outstanding borrower principal at issue only. Recoveries, servicing and National Accounts treatment unresolved."
+}
