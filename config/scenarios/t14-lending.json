@@ -1,0 +1,25 @@
+{
+  "appraisal": {"valuation_date": "2027-01-01", "nominal_annual_discount": "0.05"},
+  "contracts": {
+    "hybrid": {
+      "assessments": {
+        "annual": {"threshold": 2450000, "rate": "0.025", "protected_floor": null, "pause_on_hardship": true},
+        "raised_threshold": {"threshold": 2700000, "rate": "0.025", "protected_floor": null, "pause_on_hardship": true}
+      },
+      "accruals": {},
+      "sale_residual": "carry",
+      "death": "write_off"
+    },
+    "unsecured": {
+      "assessments": {
+        "pay_period": {"threshold": 100000, "rate": "0.10", "protected_floor": 90000, "pause_on_hardship": true},
+        "annual": {"threshold": 200000, "rate": "0.10", "protected_floor": 180000, "pause_on_hardship": true}
+      },
+      "accruals": {
+        "posting": {"interest": "0.05", "indexation": "0.02"}
+      },
+      "sale_residual": "disabled",
+      "death": "estate_then_write_off"
+    }
+  }
+}

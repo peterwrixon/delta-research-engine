@@ -11,6 +11,7 @@ from .bundle import code_fingerprint, digest, json_text, publish, require_checko
 from .hub_service_report import run_service
 from .hub_travel import run_travel
 from .assets import run_assets
+from .lending_report import run_lending
 from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
@@ -118,6 +119,10 @@ def main(argv=None):
     assets = commands.add_parser("assets", help="compare essential asset events and origination")
     assets.add_argument("--cases", type=Path, default=Path("data/fixtures/asset-events.json"))
     assets.add_argument("--output", type=Path, required=True)
+    lending = commands.add_parser("lending", help="replay dated income-contingent loan cash and balances")
+    lending.add_argument("--cases", type=Path, default=Path("data/fixtures/loan-events.json"))
+    lending.add_argument("--terms", type=Path, default=Path("config/scenarios/t14-lending.json"))
+    lending.add_argument("--output", type=Path, required=True)
     travel = commands.add_parser("hub-travel", help="compare access and cash for a return journey")
     travel.add_argument("--cases", type=Path, default=Path("data/fixtures/hub-travel.json"))
     travel.add_argument("--output", type=Path, required=True)
@@ -145,6 +150,9 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "lending":
+            run_lending(args, Path.cwd())
+            return
         if args.command == "assets":
             run_assets(args, Path.cwd())
             return

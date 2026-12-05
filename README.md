@@ -458,3 +458,102 @@ Run `venv/bin/delta-engine hub-travel --output outputs/travel` for a participant
 ### T13 · essential household assets
 
 Run `venv/bin/delta-engine assets --output outputs/assets`. The comparison follows each household from a dated need to restored use, supplier payment and any borrower debt at issue. To vary the local quote or success assumption, pass a copy of `data/fixtures/asset-events.json` with `--cases`. P3-HH-03 and P3-HH-04 have independent controls. [Worked examples, evidence and reproduction commands](review/T13-assets.md)
+
+## T14 common income-contingent lending ledger
+
+```sh
+uv sync --locked
+uv run --locked pytest -q tests/test_lending.py
+uv run --locked delta-engine lending --output outputs/t14
+uv run --locked delta-engine lending --output outputs/t14-repeat
+diff -r outputs/t14 outputs/t14-repeat
+```
+
+`--terms` selects named contract and appraisal terms. `--cases` selects individual histories.
+Defaults are in `config/scenarios/t14-lending.json` and `data/fixtures/loan-events.json`. The reusable
+entry point is `lending.replay(Contract, events, Appraisal)`. Each history identifies its borrower,
+contract, illustrative cohort and source. There are no fitted earnings paths, weights or incidence
+assumptions. The fixture charges, thresholds, dates and rates are illustrative.
+
+- Post events by date and explicit ascending `sequence` within that date. A sole event can omit
+  sequence. The hybrid witness posts income, assessment, payroll cash and sale in that order.
+  A capitalisation event applies a named posting rate to the balance immediately before that event.
+  Interest accrues on principal plus prior capitalised interest. Indexation adjusts principal only.
+  Advance cash increases principal. Receipts pay interest first, then principal. A linked refund
+  reverses the unused part of the original allocation, principal first, and reopens that debt.
+- Supply dated income records in each assessment period, including a zero record for known zero
+  income. Add records together only where the contract permits it. Each selected rule fixes the
+  period threshold and the rate applied to positive excess income. A configured hardship pause
+  sets the collectible amount to zero. A configured protected floor limits cumulative collection
+  for the assessment to resources above that floor. Supply the applicable resources after other
+  commitments in the same period. The ledger makes no adequacy judgment from earnings alone.
+  An explicit zero collection against a positive collectible amount is missed collection.
+- Supply the annual income base separately for a true-up, and identify the provisional assessments
+  it replaces. The result credits their net cash, calculates any additional collectible amount and
+  shows any refund due. Use a dated `collect` or `refund` to record actual cash. The adapter must
+  reflect any permanent waiver in the annual assessment base or rules. A protected amount in one
+  provisional period does not automatically become a permanent annual waiver.
+- Collections and voluntary or settlement payments are capped at applicable liability and remaining
+  balance. `cash_offered` is the amount presented to the ledger for application. Any excess is
+  reported as unapplied. The model assumes excess never reaches the loan account. An early
+  settlement clears the debt only if the full balance is paid. A sale applies cash up to the
+  lesser of debt and proceeds after costs and senior balances, floored at zero. The contract
+  can disable the charge, carry the residual or remit it at sale. A dated term-end event remits
+  the balance. The explicit death rule either remits the balance or applies available estate cash
+  up to the balance before remitting the rest. A terminal event ends the history. Remission
+  is a contractual reduction.
+- `null` input means unknown, except for the protected-floor term where it disables that rule.
+  Unknown income or protection leaves the affected assessment or cap open. Explicit zero observed
+  cash is still zero. If cash admitted to the loan account cannot be established, dependent cash
+  and balances are withheld from that event onward. Rerun after resolving the missing fact.
+  Blank CSV amounts indicate unknown or inapplicable fields. The event status and effective inputs
+  distinguish those cases.
+
+The event ledger and borrower calendar-year totals reconcile opening debt plus advances, interest
+and indexation, less net receipts and remission, to closing debt. Refunds are positive in the
+refund column and reduce net receipts. Lender net cash is receipts less refunds and advances.
+Money is integer pence with half-up rounding at assessment and capitalisation. The appraisal
+discounts each dated nominal flow separately, using an effective nominal annual rate and
+actual days divided by 365 from the valuation date, with no separate deflator. Each event PV
+is rounded to pence before summing. Reported recovery ratios are nominal net receipts including
+interest over nominal advances, and PV net receipts including interest over PV advances. A
+zero or unknown denominator leaves the ratio open. Cohort closing and unpaid stocks sum the last
+observations in the supplied histories. Use a common observation horizon for a portfolio stock
+comparison. The timing and threshold counterfactuals have separate cohort labels.
+
+The P3-HH-02 witness uses the pinned Pass 3 archive, specifically the P3-A worked example,
+the contractual section of P3-H and the matching 3D additional case. The £5,500 advance has
+£137.50 income collected and £2,000 recovered at sale, leaving £3,362.50 as continuing debt.
+Raising the illustrative threshold from £24,500 to £27,000 reduces income collection to £75
+and raises closing debt to £3,425 with the same sale. The terms use D018's shared-mechanics
+architecture and expose a configurable adequacy constraint under D020–D022.
+
+### Student finance interface and benchmark
+
+Run one ledger per loan contract, with the student adapter supplying disbursements, dated rules
+and income periods, employer/collection-channel events and any annual reconciliation, refund and
+cancellation dates. Keep borrower-cohort generation outside the ledger. First check an isolated
+Plan 5 pay-period path against the versioned HMRC deduction tables. Pin earnings definition,
+repayment start, thresholds by pay frequency, multiple-job treatment and rounding. Exact
+statutory replay needs payroll rounding at the adapter boundary and daily interest with monthly
+posting. The fixture posting rate is an effective event rate. Exact daily accrual across
+mid-month balance or rate changes would need assessed posting amounts or additional accrual
+support. [HMRC 2026–27 deduction tables](https://www.gov.uk/government/publications/sl3-student-loan-deduction-tables/2026-to-2027-student-and-postgraduate-loan-deduction-tables).
+
+Version the rules for each historical period. Plan 2 and Plan 5 have 9% deductions with distinct
+thresholds and 30- and 40-year cancellation terms respectively. Plan 2 interest can depend on
+study status and income. Plan 5 generally uses RPI with applicable caps. Plan 3 postgraduate
+has a separate threshold and concurrent 6% deduction, normally RPI plus 3% subject to caps,
+and 30-year cancellation. The adapter must allocate a shared undergraduate deduction for mixed
+undergraduate plans and handle a separate postgraduate deduction. It must also apply statutory
+eligibility for refunds and treatment of arrears at cancellation. [SLC terms and conditions](https://www.gov.uk/government/publications/student-loans-a-guide-to-terms-and-conditions/student-loans-a-guide-to-terms-and-conditions-2026-to-2027).
+
+For population forecast comparison, use the DfE England FY2025–26 release's lifetime repayment
+tables for Plan 5 entrants starting in academic year 2025/26. Match study mode, borrower or loan
+unit, cohort, coverage and the metric's price basis. For lifetime proportions of outlay repaid,
+use the release's 2025–26 real-price definition. The financial-year RAB series uses a separate
+HMT discount convention and outlay-year denominator. The T14 nominal PV ratio cannot be
+compared directly to either measure. No matched population inputs or benchmark tolerance have
+been established. A cohort-matched actuals backtest remains open, including a full-term Plan 5
+outturn. Obligatory Plan 5 repayments started in FY2026–27. Earlier voluntary receipts are
+a separate series. [DfE FY2025–26 release](https://explore-education-statistics.service.gov.uk/find-statistics/student-loan-forecasts-for-england/2025-26) · [DfE methodology](https://explore-education-statistics.service.gov.uk/methodology/student-loan-forecasts-for-england).

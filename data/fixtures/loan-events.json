@@ -1,0 +1,81 @@
+[
+  {
+    "borrower": "P3-HH-02",
+    "cohort": "hybrid_witness",
+    "contract": "hybrid",
+    "source": "P3-A_Mortgage_ICR_dossier.md \u00a7 Borrower and fiscal examples; 3D_additional_cases.csv#P3-HH-02",
+    "events": [
+      {"id": "advance", "date": "2027-01-01", "kind": "advance", "amount": 550000},
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "period": "assessment", "amount": 3000000},
+      {"id": "assessment", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "annual", "hardship": false, "resources": null},
+      {"id": "payroll", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "assessment", "amount": 13750},
+      {"id": "sale", "date": "2027-12-31", "kind": "sale", "sequence": 3, "proceeds": 12000000, "costs": 300000, "prior_charges": 11500000, "amount": 200000}
+    ]
+  },
+  {
+    "borrower": "P3-HH-02-higher-threshold",
+    "cohort": "hybrid_threshold_sensitivity",
+    "contract": "hybrid",
+    "source": "P3-A_Mortgage_ICR_dossier.md \u00a7 Borrower and fiscal examples; 3D_additional_cases.csv#P3-HH-02 (illustrative threshold variation)",
+    "events": [
+      {"id": "advance", "date": "2027-01-01", "kind": "advance", "amount": 550000},
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "period": "assessment", "amount": 3000000},
+      {"id": "assessment", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "raised_threshold", "hardship": false, "resources": null},
+      {"id": "payroll", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "assessment", "amount": 20000},
+      {"id": "sale", "date": "2027-12-31", "kind": "sale", "sequence": 3, "proceeds": 12000000, "costs": 300000, "prior_charges": 11500000, "amount": 200000}
+    ]
+  },
+  {
+    "borrower": "protected-history",
+    "cohort": "unsecured_cases",
+    "contract": "unsecured",
+    "source": "Synthetic T14 protection, collection, annual reconciliation and estate case",
+    "events": [
+      {"id": "advance", "date": "2027-01-01", "kind": "advance", "amount": 70000},
+      {"id": "posted", "date": "2027-01-31", "kind": "capitalise", "rule": "posting"},
+      {"id": "work-a", "date": "2027-01-31", "kind": "income", "sequence": 1, "period": "january", "amount": 130000},
+      {"id": "work-b", "date": "2027-01-31", "kind": "income", "sequence": 2, "period": "january", "amount": 65000},
+      {"id": "january", "date": "2027-01-31", "kind": "assess", "sequence": 3, "start": "2027-01-01", "end": "2027-01-31", "rule": "pay_period", "hardship": false, "resources": 97000},
+      {"id": "partial-collection", "date": "2027-02-05", "kind": "collect", "assessment": "january", "amount": 5000},
+      {"id": "work-month-2", "date": "2027-02-28", "kind": "income", "period": "february", "amount": 175000},
+      {"id": "february", "date": "2027-02-28", "kind": "assess", "sequence": 1, "start": "2027-02-01", "end": "2027-02-28", "rule": "pay_period", "hardship": true, "resources": 120000},
+      {"id": "paused-collection", "date": "2027-02-28", "kind": "collect", "sequence": 2, "assessment": "february", "amount": 0},
+      {"id": "year-income", "date": "2027-12-31", "kind": "income", "period": "annual", "amount": 230000},
+      {"id": "annual", "date": "2028-01-31", "kind": "true_up", "start": "2027-01-01", "end": "2027-12-31", "rule": "annual", "hardship": false, "resources": 200000, "replaces": ["january", "february"]},
+      {"id": "refund", "date": "2028-02-05", "kind": "refund", "receipt": "partial-collection", "amount": 2000},
+      {"id": "estate", "date": "2028-06-30", "kind": "death", "amount": 10000}
+    ]
+  },
+  {
+    "borrower": "threshold-at-term",
+    "cohort": "unsecured_cases",
+    "contract": "unsecured",
+    "source": "Synthetic T14 zero liability and term-end case",
+    "events": [
+      {"id": "advance", "date": "2027-01-01", "kind": "advance", "amount": 40000},
+      {"id": "earnings", "date": "2027-01-31", "kind": "income", "period": "january", "amount": 100000},
+      {"id": "january", "date": "2027-01-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-01-31", "rule": "pay_period", "hardship": false, "resources": 90000},
+      {"id": "term", "date": "2028-01-01", "kind": "term_end"}
+    ]
+  },
+  {
+    "borrower": "early",
+    "cohort": "timing_early",
+    "contract": "unsecured",
+    "source": "Synthetic receipt timing pair",
+    "events": [
+      {"id": "advance", "date": "2027-01-01", "kind": "advance", "amount": 100000},
+      {"id": "settle", "date": "2027-12-31", "kind": "settle", "amount": 100000}
+    ]
+  },
+  {
+    "borrower": "late",
+    "cohort": "timing_late",
+    "contract": "unsecured",
+    "source": "Synthetic receipt timing pair",
+    "events": [
+      {"id": "advance", "date": "2027-01-01", "kind": "advance", "amount": 100000},
+      {"id": "settle", "date": "2028-12-31", "kind": "settle", "amount": 100000}
+    ]
+  }
+]
