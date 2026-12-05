@@ -1,0 +1,137 @@
+{
+  "mortgage_histories": {
+    "cure": {"arrears": 550000, "periods": [{"date": "2026-11-23", "due": 80000, "interest": 50000, "resources": 275000, "forbearance": [80000, 10000]}], "eligibility": true, "verification": true, "smi_eligible": true, "smi_principal": 15000000},
+    "temporary": {"arrears": 0, "periods": [{"date": "2026-11-23", "due": 90000, "interest": 30000, "resources": 230000, "forbearance": [50000, 0]}, {"date": "2026-12-23", "due": 90000, "interest": 30000, "resources": 230000, "forbearance": [50000, 0]}], "eligibility": true, "verification": true},
+    "persistent": {"arrears": 400000, "periods": [{"date": "2026-11-23", "due": 90000, "interest": 45000, "resources": 240000}, {"date": "2027-12-23", "due": 90000, "interest": 45000, "resources": 240000}, {"date": "2028-12-23", "due": 90000, "interest": 45000, "resources": 240000}], "eligibility": true, "verification": true},
+    "unverified": {"arrears": 550000, "periods": [{"date": "2026-11-23", "due": 80000, "interest": 50000, "resources": 275000}], "eligibility": true, "verification": null}
+  },
+  "sales": {
+    "hh02": {"date": "2027-12-31", "proceeds": 12000000, "costs": 300000, "senior_charges": 11500000, "borrower_share_bps": 10000, "consent": "assumed for fixture", "priority": "assumed for fixture", "public_cash_offer": 600000},
+    "insufficient": {"date": "2027-12-31", "proceeds": 11850000, "costs": 300000, "senior_charges": 11500000, "borrower_share_bps": 10000, "consent": "assumed for fixture", "priority": "assumed for fixture", "public_cash_offer": 600000},
+    "zero": {"date": "2027-12-31", "proceeds": 11700000, "costs": 300000, "senior_charges": 11500000, "borrower_share_bps": 10000, "consent": "assumed for fixture", "priority": "assumed for fixture", "public_cash_offer": 600000},
+    "joint": {"date": "2027-12-31", "proceeds": 12000000, "costs": 300000, "senior_charges": 11500000, "borrower_share_bps": 5000, "consent": "assumed for fixture", "priority": "assumed for fixture", "public_cash_offer": 600000},
+    "unresolved": {"date": "2027-12-31", "proceeds": 12000000, "costs": 300000, "senior_charges": 11500000, "borrower_share_bps": null, "consent": "unresolved", "priority": "unresolved", "public_cash_offer": 600000}
+  },
+  "budgets": {
+    "hh02": {"resources": 210000, "committed": 10000},
+    "prolonged": {"resources": 178000, "committed": 0},
+    "provisional": {"resources": 97000, "committed": 0},
+    "combined": {"resources": 190000, "committed": 2000, "allocations": {"mortgage": 8000, "asset": 0}},
+    "asset": {"resources": 100000, "committed": 4000},
+    "asset_deficit": {"resources": -100, "committed": 0},
+    "asset_unknown": {"resources": null, "committed": 0},
+    "two_sources": {"resources": 190000, "committed": 2000, "allocations": {"job-a": 4000, "job-b": 4000}},
+    "pooled": {"resources": 190000, "committed": 2000}
+  },
+  "repayment": {
+    "none": [
+    ],
+    "hh02": [
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "payroll", "amount": 3000000, "source": "primary job"},
+      {"id": "payroll", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "hh02", "budget": "hh02", "hardship": false},
+      {"id": "payroll-cash", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "payroll", "amount": 600000}
+    ],
+    "hh02_interest": [
+      {"id": "posted-interest", "date": "2027-11-23", "kind": "capitalise", "sequence": 0, "rule": "year-posted"},
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "payroll", "amount": 3000000, "source": "primary job"},
+      {"id": "payroll", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "hh02", "budget": "hh02", "hardship": false},
+      {"id": "payroll-cash", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "payroll", "amount": 600000}
+    ],
+    "payoff": [
+      {"id": "early-payoff", "date": "2027-06-30", "kind": "settle", "sequence": 0, "amount": 600000}
+    ],
+    "unknown_mortgage": [
+      {"id": "unknown-cash", "date": "2026-12-01", "kind": "voluntary", "sequence": 0, "amount": null}
+    ],
+    "prolonged": [
+      {"id": "earnings-2027", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "income-2027", "amount": 1500000, "source": "primary job"},
+      {"id": "income-2027", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "hh02", "budget": "prolonged", "hardship": true},
+      {"id": "no-cash-2027", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "income-2027", "amount": 0},
+      {"id": "earnings-2028", "date": "2028-12-31", "kind": "income", "sequence": 0, "period": "income-2028", "amount": 1500000, "source": "primary job"},
+      {"id": "income-2028", "date": "2028-12-31", "kind": "assess", "sequence": 1, "start": "2028-01-01", "end": "2028-12-31", "rule": "hh02", "budget": "prolonged", "hardship": true},
+      {"id": "no-cash-2028", "date": "2028-12-31", "kind": "collect", "sequence": 2, "assessment": "income-2028", "amount": 0}
+    ],
+    "combined": [
+      {"id": "provisional-income", "date": "2027-01-31", "kind": "income", "sequence": 0, "period": "pay-period", "amount": 200000, "source": "primary job"},
+      {"id": "pay-period", "date": "2027-01-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-01-31", "rule": "pay_period", "budget": "provisional", "hardship": false},
+      {"id": "provisional-cash", "date": "2027-01-31", "kind": "collect", "sequence": 2, "assessment": "pay-period", "amount": 7000},
+      {"id": "annual-income", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "annual", "amount": 350000, "source": "primary job"},
+      {"id": "annual", "date": "2027-12-31", "kind": "true_up", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "annual", "budget": "combined", "hardship": false, "allocation": "mortgage", "replaces": ["pay-period"]},
+      {"id": "annual-cash", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "annual", "amount": 20000},
+      {"id": "refund", "date": "2028-01-02", "kind": "refund", "sequence": 0, "receipt": "provisional-cash", "amount": 2000},
+      {"id": "restored-headroom", "date": "2028-01-03", "kind": "collect", "sequence": 2, "assessment": "annual", "amount": 20000}
+    ],
+    "combined_asset": [
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "assessment", "amount": 160000, "source": "primary job"},
+      {"id": "assessment", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "asset_annual", "budget": "combined", "hardship": false, "allocation": "asset"},
+      {"id": "collection", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "assessment", "amount": 20000}
+    ],
+    "asset": [
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "assessment", "amount": 160000, "source": "primary job"},
+      {"id": "assessment", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "asset", "budget": "asset", "hardship": false},
+      {"id": "collection", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "assessment", "amount": 3000}
+    ],
+    "asset_deficit": [
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "assessment", "amount": 160000, "source": "primary job"},
+      {"id": "assessment", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "asset", "budget": "asset_deficit", "hardship": false},
+      {"id": "collection", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "assessment", "amount": 3000}
+    ],
+    "asset_unknown": [
+      {"id": "earnings", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "assessment", "amount": 160000, "source": "primary job"},
+      {"id": "assessment", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "asset", "budget": "asset_unknown", "hardship": false},
+      {"id": "collection", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "assessment", "amount": 3000}
+    ],
+    "two_sources": [
+      {"id": "job-a", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "first", "amount": 95000, "source": "first employer"},
+      {"id": "job-b", "date": "2027-12-31", "kind": "income", "sequence": 1, "period": "second", "amount": 95000, "source": "second employer"},
+      {"id": "first", "date": "2027-12-31", "kind": "assess", "sequence": 2, "start": "2027-01-01", "end": "2027-12-31", "rule": "one_job", "budget": "two_sources", "hardship": false, "allocation": "job-a"},
+      {"id": "second", "date": "2027-12-31", "kind": "assess", "sequence": 3, "start": "2027-01-01", "end": "2027-12-31", "rule": "one_job", "budget": "two_sources", "hardship": false, "allocation": "job-b"},
+      {"id": "first-deduction", "date": "2027-12-31", "kind": "collect", "sequence": 4, "assessment": "first", "amount": 9000},
+      {"id": "second-deduction", "date": "2027-12-31", "kind": "collect", "sequence": 5, "assessment": "second", "amount": 9000}
+    ],
+    "pooled": [
+      {"id": "job-a", "date": "2027-12-31", "kind": "income", "sequence": 0, "period": "pool", "amount": 95000, "source": "first employer"},
+      {"id": "job-b", "date": "2027-12-31", "kind": "income", "sequence": 1, "period": "pool", "amount": 95000, "source": "second employer"},
+      {"id": "pool", "date": "2027-12-31", "kind": "assess", "sequence": 2, "start": "2027-01-01", "end": "2027-12-31", "rule": "pooled", "budget": "pooled", "hardship": false},
+      {"id": "pooled-cash", "date": "2027-12-31", "kind": "collect", "sequence": 3, "assessment": "pool", "amount": 9000}
+    ]
+  },
+  "mortgage": [
+    {"id": "HH-01", "label": "Frozen SMI interest equivalent", "comparator": "Clearing verified arrears", "policy": "smi", "history": "cure", "source": "Pass 3 P3-HH-01; P3-SMIREG/P3-SMI/P3-SMITERM; PUB-005 §§5–8", "repayment": "none", "sub_options": "MRT-01.03, MRT-01.05", "housing_aim": "Contribute to current interest while keeping arrears separate", "withhold": "Only one equivalent payment observed", "balance_observed_through": "2026-11-23"},
+    {"id": "HH-02", "label": "Arrears advance and voluntary sale", "comparator": "Arrears grant / forbearance", "policy": "clearance", "history": "cure", "source": "Pass 3 P3-HH-02; PUB-005 §§9–12 and 16–17", "repayment": "hh02", "sub_options": "MRT-01.02, MRT-01.03, MRT-01.04, MRT-01.06, MRT-01.07", "housing_aim": "Restore a current account while preserving a voluntary move", "withhold": "Charge ranking and enforceability for real cases", "sale": "hh02"},
+    {"id": "insufficient", "label": "Insufficient sale equity", "comparator": "HH-02", "policy": "clearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "hh02", "sub_options": "MRT-01.06, MRT-01.07", "housing_aim": "Allow a voluntary move with continuing debt", "withhold": "Future settlement after sale", "sale": "insufficient"},
+    {"id": "zero-equity", "label": "Sale with zero free equity", "comparator": "HH-02", "policy": "clearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "hh02", "sub_options": "MRT-01.06, MRT-01.07", "housing_aim": "Preserve the voluntary move when equity is absent", "withhold": "Senior lender shortfall", "sale": "zero"},
+    {"id": "joint-equity", "label": "Joint sale, half share available", "comparator": "HH-02", "policy": "clearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "hh02", "sub_options": "MRT-01.06, MRT-01.07", "housing_aim": "Preserve co-owner equity in a voluntary sale", "withhold": "Share and consent are assumed for this fixture", "sale": "joint"},
+    {"id": "joint-unresolved", "label": "Joint sale, title facts open", "comparator": "Joint sale with assumed share", "policy": "clearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "hh02", "sub_options": "MRT-01.06, MRT-01.07", "housing_aim": "Keep potential public claim conditional", "withhold": "Joint share, consent and priority", "sale": "unresolved"},
+    {"id": "early-payoff", "label": "Full early payoff before sale", "comparator": "HH-02", "policy": "clearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "payoff", "sub_options": "MRT-01.04, MRT-01.06, MRT-01.07", "housing_aim": "Allow early release of the public debt", "withhold": "Real charge discharge process", "sale": "hh02"},
+    {"id": "arrears-grant", "label": "Arrears clearance grant", "comparator": "HH-02 at issue", "policy": "grant", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.02, MRT-01.03", "housing_aim": "Restore current status without a further debt", "withhold": "Grant eligibility and selection"},
+    {"id": "arrears-plan", "label": "Affordable lender arrears plan", "comparator": "Arrears clearance grant", "policy": "forbearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.02, MRT-01.03", "housing_aim": "Affordable agreed instalment while reducing arrears", "withhold": "Duration, lifetime interest and lender acceptance"},
+    {"id": "bridge", "label": "Early contractual-gap loan", "comparator": "Temporary lender forbearance", "policy": "early", "history": "temporary", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.01, MRT-01.03", "housing_aim": "Prevent two missed payments before arrears arise", "withhold": "Forward affordability after the bridge"},
+    {"id": "interest-only", "label": "Early interest-only contribution", "comparator": "Early contractual-gap loan", "policy": "interest_only", "history": "temporary", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.01, MRT-01.03, MRT-01.05", "housing_aim": "Reduce the shortfall with a smaller advance", "withhold": "Unpaid contractual shortfall remains"},
+    {"id": "no-help", "label": "Contractual instalments without new help", "comparator": "Temporary lender forbearance", "policy": "business_as_usual", "history": "temporary", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.01", "housing_aim": "Show arrears if support or concession is unavailable", "withhold": "Enforcement and subsequent re-default"},
+    {"id": "temporary-forbearance", "label": "Temporary lender forbearance", "comparator": "Early contractual-gap loan", "policy": "forbearance", "history": "temporary", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.01, MRT-01.03", "housing_aim": "Avoid a missed payment under a revised schedule", "withhold": "Lifetime interest on deferred amounts"},
+    {"id": "unverified", "label": "Unverified arrears, decision held", "comparator": "HH-02 at issue", "policy": "clearance", "history": "unverified", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "none", "sub_options": "MRT-01.02, MRT-01.03", "housing_aim": "Protect access to verification and review", "withhold": "Lender statement and borrower consent"},
+    {"id": "prolonged", "label": "Cure followed by prolonged hardship", "comparator": "Sustainable restructure or supported move", "policy": "clearance", "history": "persistent", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "prolonged", "sub_options": "MRT-01.02, MRT-01.03, MRT-01.04", "housing_aim": "Review viability after a cure as shortfalls recur", "withhold": "Intervening lender obligations, underwriting and housing outcome"},
+    {"id": "interest-sensitivity", "label": "Annual 2% contractual interest posting", "comparator": "HH-02", "policy": "interest_posting", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "hh02_interest", "sub_options": "MRT-01.04, MRT-01.05, MRT-01.06, MRT-01.07", "housing_aim": "Show contractual interest effect on the surviving public balance", "withhold": "Contractual rate and term unapproved", "sale": "hh02"},
+    {"id": "combined-mortgage", "label": "Annual true-up with shared household headroom", "comparator": "Combined household asset sleeve", "policy": "clearance", "history": "cure", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "combined", "sub_options": "MRT-01.03, MRT-01.04", "housing_aim": "Protect annual resources after both loans", "withhold": "Income/household facts invented"},
+    {"id": "unknown-cash", "label": "Bridge with an unresolved public receipt", "comparator": "Early contractual-gap loan", "policy": "early", "history": "temporary", "source": "Invented comparator from P3-A and PUB-005 §§5–13", "repayment": "unknown_mortgage", "sub_options": "MRT-01.01, MRT-01.04", "housing_aim": "Keep the second known lender payment visible", "withhold": "Public receipt and dependent loan stock open"}
+  ],
+  "assets": [
+    {"id": "HH-04-grant", "label": "First furnishing: grant", "comparator": "First furnishing: grant and loan", "t13": "P3-HH-04-grant", "withhold": "Household take-up and service persistence", "repayment": "none", "source": "Pass 3 P3-HH-04; T13 move", "policy": "t13_asset"},
+    {"id": "HH-04-mixed", "label": "First furnishing: grant and loan", "comparator": "First furnishing: grant", "t13": "P3-HH-04-mixed", "withhold": "Servicing costs and long-run recovery", "repayment": "asset", "source": "Pass 3 P3-HH-04; T13 move", "policy": "t13_asset"},
+    {"id": "HH-03-direct", "label": "Incident: installed replacement", "comparator": "Incident repair triage", "t13": "no-repair", "withhold": "Life and installation sensitivity", "repayment": "none", "source": "Pass 3 P3-HH-03; T13 failure", "policy": "t13_asset"},
+    {"id": "HH-03-success", "label": "Incident: repair succeeds", "comparator": "Incident installed replacement", "t13": "repair-success", "withhold": "Future failures and service life", "repayment": "none", "source": "Pass 3 P3-HH-03; T13 failure", "policy": "t13_asset"},
+    {"id": "HH-03-failure", "label": "Incident: repair then replacement", "comparator": "Incident installed replacement", "t13": "repair-failure", "withhold": "Actual success frequency and downtime", "repayment": "none", "source": "Pass 3 P3-HH-03; T13 failure", "policy": "t13_asset"},
+    {"id": "refurbished", "label": "Incident: supplier-provided refurbished unit", "comparator": "Incident installed replacement", "t13": "refurbished", "withhold": "Procurement price, capacity and remaining service life at scale", "repayment": "none", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "backlog", "label": "Backlog: supplier-provided refurbished unit", "comparator": "Incident refurbished provision", "t13": "backlog", "withhold": "Backlog count and overlap", "repayment": "none", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "bundle", "label": "First furnishing: bundled delivery", "comparator": "Standalone quotes", "t13": "move-bundle", "withhold": "Access and available local stock", "repayment": "none", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "prior-support", "label": "Incident: prior award and household contribution", "comparator": "Incident installed replacement", "t13": "partial-help", "withhold": "Prior help availability and contribution affordability", "repayment": "none", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "warranty", "label": "Incident: existing warranty", "comparator": "New installed replacement", "t13": "warranty", "withhold": "Whether prior warranty works in practice", "repayment": "none", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "unknown-install", "label": "Incident: installation price unresolved", "comparator": "Incident installed replacement", "t13": "install-unknown", "withhold": "Total installed price and finance are unknown", "repayment": "none", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "deficit", "label": "Mixed finance: known resource deficit", "comparator": "First furnishing: grant and loan", "t13": "P3-HH-04-mixed", "withhold": "Continuing debt and affordable fallback", "repayment": "asset_deficit", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "unknown-resources", "label": "Mixed finance: resources unresolved", "comparator": "Known resource deficit", "t13": "P3-HH-04-mixed", "withhold": "Collection and closing debt depend on unknown resources", "repayment": "asset_unknown", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "separate-jobs", "label": "Mixed finance: separate employer assessments", "comparator": "Pooled assessment alternative", "t13": "P3-HH-04-mixed", "withhold": "Applicable collection rules remain illustrative", "repayment": "two_sources", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "pooled-jobs", "label": "Mixed finance: pooled assessment", "comparator": "Separate employer assessments", "t13": "P3-HH-04-mixed", "withhold": "Applicable collection rules remain illustrative", "repayment": "pooled", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"},
+    {"id": "combined-asset", "label": "Mixed finance: combined household asset sleeve", "comparator": "Combined mortgage true-up", "t13": "P3-HH-04-mixed", "withhold": "Shared protected headroom is reserved once", "repayment": "combined_asset", "source": "T13 reviewed asset case; P3-B and AST-01", "policy": "t13_asset"}
+  ]
+}

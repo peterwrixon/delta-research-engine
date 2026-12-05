@@ -1,0 +1,164 @@
+{
+  "valuation_date": "2026-10-01",
+  "nominal_annual_discount": "0.05",
+  "observation_date": "2028-12-31",
+  "mortgage_floor": 180000,
+  "smi": {
+    "annual_support_rate": "0.0366",
+    "eligible_limit": 20000000,
+    "loan_interest_rate": "0.045",
+    "vintage": "Pass 3 frozen 2026-11-23"
+  },
+  "contracts": {
+    "mortgage": {
+      "assessments": {
+        "hh02": {
+          "threshold": 2450000,
+          "rate": "0.025",
+          "protected_floor": 180000,
+          "pause_on_hardship": true
+        },
+        "annual": {
+          "threshold": 200000,
+          "rate": "0.10",
+          "protected_floor": 180000,
+          "pause_on_hardship": true
+        },
+        "pay_period": {
+          "threshold": 100000,
+          "rate": "0.10",
+          "protected_floor": 90000,
+          "pause_on_hardship": true
+        }
+      },
+      "accruals": {},
+      "sale_residual": "carry",
+      "death": "write_off"
+    },
+    "mortgage_interest": {
+      "assessments": {
+        "hh02": {
+          "threshold": 2450000,
+          "rate": "0.025",
+          "protected_floor": 180000,
+          "pause_on_hardship": true
+        }
+      },
+      "accruals": {
+        "year-posted": {
+          "interest": "0.02",
+          "indexation": "0"
+        }
+      },
+      "sale_residual": "carry",
+      "death": "write_off"
+    },
+    "smi_witness": {
+      "assessments": {},
+      "accruals": {
+        "year-posted": {
+          "interest": "0.045",
+          "indexation": "0"
+        }
+      },
+      "sale_residual": "write_off",
+      "death": "write_off"
+    },
+    "asset": {
+      "assessments": {
+        "asset": {
+          "threshold": 100000,
+          "rate": "0.10",
+          "protected_floor": 90000,
+          "pause_on_hardship": true
+        },
+        "asset_annual": {
+          "threshold": 100000,
+          "rate": "0.10",
+          "protected_floor": 180000,
+          "pause_on_hardship": true
+        },
+        "one_job": {
+          "threshold": 100000,
+          "rate": "0.10",
+          "protected_floor": 180000,
+          "pause_on_hardship": true
+        },
+        "pooled": {
+          "threshold": 100000,
+          "rate": "0.10",
+          "protected_floor": 180000,
+          "pause_on_hardship": true
+        }
+      },
+      "accruals": {},
+      "sale_residual": "disabled",
+      "death": "write_off"
+    }
+  },
+  "pool_income": {
+    "hh02": true,
+    "annual": true,
+    "pay_period": true,
+    "asset": true,
+    "asset_annual": true,
+    "one_job": false,
+    "pooled": true
+  },
+  "policies": {
+    "clearance": {
+      "cover": "arrears",
+      "funding": "advance",
+      "contract": "mortgage",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "interest_posting": {
+      "cover": "arrears",
+      "funding": "advance",
+      "contract": "mortgage_interest",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "grant": {
+      "cover": "arrears",
+      "funding": "grant",
+      "contract": "mortgage",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "forbearance": {
+      "cover": "forbearance",
+      "funding": null,
+      "contract": "mortgage",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "early": {
+      "cover": "current",
+      "funding": "advance",
+      "contract": "mortgage",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "interest_only": {
+      "cover": "interest",
+      "funding": "advance",
+      "contract": "mortgage",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "business_as_usual": {
+      "cover": "none",
+      "funding": null,
+      "contract": "mortgage",
+      "vintage": "T15 illustrative 2026-12-05"
+    },
+    "smi": {
+      "cover": "smi",
+      "funding": "advance",
+      "contract": "smi_witness",
+      "vintage": "Pass 3 frozen 2026-11-23, monthly equivalent"
+    },
+    "t13_asset": {
+      "cover": null,
+      "funding": null,
+      "contract": "asset",
+      "vintage": "T13 2026-10 fixtures; T15 2026-12-05 terms"
+    }
+  }
+}

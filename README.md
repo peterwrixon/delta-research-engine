@@ -560,3 +560,108 @@ compared directly to either measure. No matched population inputs or benchmark t
 been established. A cohort-matched actuals backtest remains open, including a full-term Plan 5
 outturn. Obligatory Plan 5 repayments started in FY2026–27. Earlier voluntary receipts are
 a separate series. [DfE FY2025–26 release](https://explore-education-statistics.service.gov.uk/find-statistics/student-loan-forecasts-for-england/2025-26) · [DfE methodology](https://explore-education-statistics.service.gov.uk/methodology/student-loan-forecasts-for-england).
+
+## T15 mortgage arrears and essential asset lending
+
+Run from the isolated checkout using the existing locked environment. Supply a reviewed T13 asset
+bundle to reuse its dated event, origination, supplier and quote rows. An equivalent local bundle can
+be generated with the existing `assets` command before running T15.
+
+```sh
+uv sync --locked
+uv run --locked delta-engine assets --output outputs/t15-t13
+uv run --locked delta-engine lending-applications --assets outputs/t15-t13 --output outputs/t15
+uv run --locked delta-engine lending-applications --assets outputs/t15-t13 --output outputs/t15-repeat
+diff -r outputs/t15 outputs/t15-repeat
+uv run --locked pytest -q tests/test_lending_applications.py tests/test_lending.py tests/test_assets.py
+```
+
+`outputs/t15/mortgage` supports PUB-005 and `outputs/t15/assets` supports PUB-004. Each has a
+readable case table, `cases.csv` and linked dated cash, affordability and loan rows. The mortgage
+bundle includes lender schedules and sale waterfalls. The asset bundle retains T13 event, origination,
+component and repair sensitivity rows. The shared observation date is 31 December 2028 for closing
+public loan stocks. Ledger rows show only the dated events supplied. Known but incomplete histories
+retain their cash evidence and last observed debt, with affected closing balances and recovery left
+open. In a mortgage lender schedule, arrears reflect the listed instalments and any separately
+verified opening arrears. Monthly obligations between selected dates require their own evidence.
+
+Contracts and appraisal assumptions are in `config/scenarios/t15-lending.json`. Invented origination,
+eligibility, income and resource histories are in `data/fixtures/t15-cases.json`. No population
+weights or take-up assumptions enter either case table. At the application boundary:
+
+- Cash out to lenders and suppliers is booked once. An advance also creates principal in T14.
+  Dated collections and refunds come from the T14 ledger. The liability identity and cash across
+  payer and payee are reconciled separately. Actual cash denotes cash posted in a fixture.
+  Discounted public cash uses dated nominal flows, the illustrative 5% annual nominal rate and
+  ACT/365 from 1 October 2026. PV is separate from contractual interest.
+- Earnings records are pooled only for a rule configured to pool. Under per-source rules, assign
+  different assessment IDs to different sources. Signed resources after other commitments are
+  retained in the affordability file. A known deficit passes zero to T14 and an unknown amount
+  stays open. In the combined case, resources of £1,880 against a £1,800 floor leave £80 for both
+  loans. The fixture allocates the full £80 to the mortgage and zero to the asset loan. Each
+  allocation can be used once. The mortgage's £70 provisional credit permits £10 more against
+  £150 assessed. A £20 linked refund frees £20 within the mortgage allocation.
+- A receipt of unknown amount still blocks downstream cash and balances in T14. The application
+  records separately evidenced payments, such as the second £400 bridge payment to the lender.
+  Affected closing debt and aggregate recovery remain open.
+
+### PUB-005 mortgage
+
+The fixtures trace the seven MRT-01 sub-options. Early bridge (01) compares two contractual gaps
+with a contribution towards interest, no new support and a defined lender concession. Verified
+arrears (02) compare an advance, equal grant and an affordable lender arrears instalment. Lender
+verification (03) gates payment, with a held case when evidence is unresolved. Payroll (04) uses
+the supplied threshold and earnings and tests the protected annual true-up. The interest
+sensitivity (05) posts 2% once under its illustrative terms. Optional charge (06) and voluntary
+sale (07) test payoff, shortfalls and co-owner shares. A prolonged hardship case shows further
+mortgage arrears despite the initial cure. The housing question is whether the household can
+sustain occupancy or make a suitable voluntary move. The cases supply no housing outcome
+estimate, legal opinion or government guarantee.
+
+HH-01 uses the frozen Pass 3 rule vintage from 23 November 2026. £150,000 × 3.66% ÷ 12 gives
+£457.50 towards current interest and leaves the separate £5,500 arrears in place. The frozen
+comparison covers one monthly equivalent. The SMI loan's separate 4.5% interest rate and actual
+future advances, postings and recoveries would be needed for a comparable stock. The May 2026
+SMI statistics count households in payment and supply no eligibility or uptake rate for a new
+arrears scheme. [Frozen regulatory source](https://www.legislation.gov.uk/uksi/2017/725/2026-11-23/data.xml)
+· [SMI payment basis](https://www.gov.uk/support-for-mortgage-interest/what-youll-get)
+· [SMI loan terms](https://www.gov.uk/support-for-mortgage-interest/repaying-your-loan)
+· [SMI in-payment statistics](https://www.gov.uk/government/statistics/support-for-mortgage-interest-statistics-to-may-2026/support-for-mortgage-interest-statistics-may-2018-to-may-2026).
+
+HH-02 advances £5,500 to the first lender and applies £137.50 of earnings receipts and £2,000
+of the voluntary sale equity, leaving £3,362.50 as continuing debt. Both offers are deliberately
+larger than the computed amount collectible. The sale table shows gross proceeds, costs, senior
+claims and actual senior settlement, then the borrower's available share and each party's
+retained equity where known. Charge priority and joint consent are fixture assumptions. Cases
+with unresolved consent, share or priority leave public recovery open.
+
+**Evidence still needed for PUB-005.** Linked lender entry, cure and re-default spells, dated
+SMI eligibility and actual payments, feasible concessions and enforcement holds, remaining principal
+and contractual instalments, borrower earnings and protected resources, fees, title and consent,
+prior charges, sale costs, sale timing, administration and observed outcomes. These inputs govern
+claims about additional cures, avoidable housing loss, feasible net recovery and who bears costs.
+
+### PUB-004 essential assets
+
+The six AST-01 options remain in scope. The bundle covers repair triage (01), grant (02),
+replacement (03), first furnishing (04), and recoverable finance (05). Supplier-provided,
+warranted refurbishment remains an alternative, and procurement and the proposed rent-to-own
+workforce transition (06) need separately sourced costs and capacity. Incident failure and
+existing backlog have separate rows. T13 delivery, installation, warranty, prior provision,
+contributions and restored dates are carried forward with their quote components. Equal
+restored use is explicit for the matched HH-04 grant and mixed arms. Differences in days
+without use and remaining equipment life matter for repair and refurbishment comparisons.
+
+HH-03 retains the T13 expected immediate cash comparison at 40% repair success. One attempt
+costs £109, parts of £50 are incurred only on success, and failure leads to a £250 replacement.
+The expected repair-route amount is £279 versus £250 direct replacement. HH-04 pays the
+installer £300 in either arm on 5 October 2026. The grant arm creates £0 opening debt.
+The mixed arm comprises £200 grant and £100 advance and collects £30 on 31 December 2027,
+leaving £70 on the observation date.
+
+**Evidence still needed for PUB-004.** Incident and backlog eligibility, viable prior provision,
+take-up, specifications and installed prices, fault-specific repair success, repeat failure and
+service life, refurbishment supply and capacity, verified procurement prices, household
+resources and repayment outcomes, and per-account collection costs. These inputs govern claims
+about the cheapest equivalent restored use, achievable procurement savings and whether
+recoverable support improves on grants.
