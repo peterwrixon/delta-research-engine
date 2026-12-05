@@ -678,3 +678,45 @@ service life, refurbishment supply and capacity, verified procurement prices, ho
 resources and repayment outcomes, and per-account collection costs. These inputs govern claims
 about the cheapest equivalent restored use, achievable procurement savings and whether
 recoverable support improves on grants.
+
+## T16 bounded fiscal and accounting reconciliation
+
+Run `delta-engine fiscal --applications PATH --pass3 PATH --output PATH` with the reviewed
+T15 mortgage and asset bundles and the frozen Pass 3 archive. T16 verifies the T15 manifests
+and all payloads. The two output bundles are `fixtures` and `historical`. Each has a readable
+comparison, source metadata and machine-readable rows.
+
+| View | Unit and reporting boundary | Recognition and prices | Evidence standard |
+|---|---|---|---|
+| Fixture public cash | One dated transaction per case and counterfactual arm. Entity rows show each public payer or payee. Consolidation covers the public funds and the two public bodies named in the controls. | Posted date, 1 April to 31 March, integer nominal GBP pence, public inflows positive. Cash internal to the boundary cancels once. | T15 cash rows are the transaction record. T15 balance and summary rows are independent reconciliation controls. |
+| Contractual loan | One public loan per case, same arms and observation date as T15. | Contractual posting date, nominal pence. Advances and capitalisation increase debt. Net receipts and remission reduce it. Fiscal-year flows retain the latest ledger balance and its date. | Dated ledger, calendar-year control rows, explicit coverage through the stock observation date. |
+| Budgets, National Accounts, financial reporting | Departmental holder or the stated statistical boundary, with separate views for each measure. Control treatments are explicitly hypothetical. | Amounts in nominal pence. A missing recognition date or amount stays open. Only toy sensitivities assign origination or adjustment dates. | CBG ch. 8, FReM ch. 8 and IFRS 9, ESA/MGDD §4.8 and ONS. Require an instrument, reporting entity, relevant cohort evidence, measurement and an authorised treatment. |
+| Appraisal | Each case and arm, consolidated public cash illustration. Social impacts and circulation have separate measures. | T15 valuation at 1 October 2026, 5% effective nominal annual rate, ACT/365 and no deflator. Social appraisal would require real prices, a matched counterfactual and an applicable Green Book discount profile. | Date every posted flow. Credit zero unverified offsets. Leave their effects, resource costs, benefits and circulation open. |
+| Historical reconciliation | Earlier and revised DELTA presentations in separate rows, as printed. No consolidation with household cases. | GBP billions, annual or Year 1 as printed. Table 4 labels constant 2026 prices. No independent Table 3 price rebasing. Reported minus reconstructed is the difference sign. | Frozen printed cells and locators, original tables, Master Register and PUB-003 assurance schedule pp. 34–35. |
+
+The T15 cash contains known payments even when later loan stock or receipts cannot be established.
+A blank amount with status `open` means unresolved, while `inapplicable` means outside that
+measure or boundary. Numeric zero requires a supported observation, an elimination, or an
+explicit credit rule. Calendar-year T15 ledger checks and T16 fiscal years are different
+period bases and are never added together. A reported fiscal-period closing stock requires
+coverage through that year end.
+
+```sh
+uv sync --locked
+uv run --locked pytest -q tests/test_fiscal.py tests/test_lending.py tests/test_lending_applications.py
+uv run --locked delta-engine fiscal --applications ../delta-research-engine-t15/outputs/t15-resource-periods \
+  --pass3 "$HOME/Downloads/DELTA_UC_Stage_3_Pass_3_Evidence.zip" --output outputs/t16
+uv run --locked delta-engine fiscal --applications ../delta-research-engine-t15/outputs/t15-resource-periods \
+  --pass3 "$HOME/Downloads/DELTA_UC_Stage_3_Pass_3_Evidence.zip" --output outputs/t16-repeat
+diff -r outputs/t16 outputs/t16-repeat
+```
+
+The cash transaction file includes excluded private payments for traceability. Use signed rows in
+`public_cash.csv` for either the entity or consolidated view. `cash_contract_checks.csv` reconciles
+the independently recorded cash to the loan events by date and movement. Conditional classification
+and financial reporting tables reference the same synthetic £100 advance. Their values are
+development controls and should stay separate from household outputs. The source basis is the
+[Consolidated Budgeting Guidance 2026–27](https://assets.publishing.service.gov.uk/media/69b287a5c8010d37b34e0038/Consolidated_Budgeting_Guidance_2026-27.pdf),
+[Government Financial Reporting Manual 2026–27](https://assets.publishing.service.gov.uk/media/69b42fcae2719934bb53a227/FReM_2026-27_March_2026_Release.pdf),
+[ONS student lending methodology](https://www.ons.gov.uk/economy/governmentpublicsectorandtaxes/publicsectorfinance/methodologies/studentloansinthepublicsectorfinancesamethodologicalguide)
+and the [2026 Green Book](https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026).

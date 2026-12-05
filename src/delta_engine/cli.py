@@ -13,6 +13,7 @@ from .hub_travel import run_travel
 from .assets import run_assets
 from .lending_report import run_lending
 from .lending_applications import run_applications
+from .fiscal import run_fiscal
 from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
@@ -129,6 +130,10 @@ def main(argv=None):
     applications.add_argument("--terms", type=Path, default=Path("config/scenarios/t15-lending.json"))
     applications.add_argument("--assets", type=Path, required=True, help="reviewed T13 assets output bundle")
     applications.add_argument("--output", type=Path, required=True)
+    fiscal = commands.add_parser("fiscal", help="reconcile selected T15 cash, contractual debt and historical totals")
+    fiscal.add_argument("--applications", type=Path, required=True, help="reviewed T15 application bundle root")
+    fiscal.add_argument("--pass3", type=Path, required=True, help="frozen Stage 3 Pass 3 archive")
+    fiscal.add_argument("--output", type=Path, required=True)
     travel = commands.add_parser("hub-travel", help="compare access and cash for a return journey")
     travel.add_argument("--cases", type=Path, default=Path("data/fixtures/hub-travel.json"))
     travel.add_argument("--output", type=Path, required=True)
@@ -156,6 +161,9 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "fiscal":
+            run_fiscal(args, Path.cwd())
+            return
         if args.command == "lending-applications":
             run_applications(args, Path.cwd())
             return
