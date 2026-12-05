@@ -2,6 +2,7 @@ from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 import json
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,7 @@ from delta_engine.fiscal import (
     accounts_control, cash_years, contract_years, controls, fiscal_year, framework_rows, reconcile_case,
     reviewed_payloads, split_cash,
 )
+from delta_engine.fiscal_history import historical
 from delta_engine.lending import Appraisal
 
 
@@ -56,7 +58,15 @@ def test_noncash_controls_reconcile_and_preserve_fiscal_calendar():
     assert fiscal_year(date(2027, 3, 31)) == "2026/27"
     assert fiscal_year(date(2027, 4, 1)) == "2027/28"
     first, second = contract_years(case["case"], ledger, summary["observed_through"])
-    assert (first["closing_stock"], second["last_event_balance"], second["closing_stock"]) == (10000, 0, None)
+    assert (first["closing_stock"], first["closing_principal"], first["closing_interest"]) == (10000, 10000, 0)
+    assert second["last_event_balance"] == 0
+    for field in ("closing_stock", "closing_principal", "closing_interest", "total_unpaid_collectible"):
+        assert second[field] is None
+    partial, = contract_years(case["case"], ledger[:1], date(2026, 11, 23))
+    assert (partial["last_event"], partial["last_event_principal"], partial["last_event_interest"]) == (
+        date(2026, 11, 23), 10000, 0,
+    )
+    assert partial["closing_principal"] is partial["closing_interest"] is None
     by_year = cash_years(split_cash(transactions), {case["case"]: date(2026, 11, 23)})
     assert all(row["complete_fiscal_period_cash"] is None for row in by_year)
 
@@ -79,14 +89,18 @@ def test_invalid_coverage_and_inconsistent_cash_are_rejected(change, message):
 
 
 def test_hypothetical_framework_treatments_preserve_cash_and_exclude_double_loss():
-    _, _, tables = controls(APPRAISAL)
+    _, control_ledger, tables = controls(APPRAISAL)
     treatments = tables["statistical_sensitivities"]
     assert {r["posted_public_cash"] for r in treatments} == {-10000}
     assert [r["inception_psnb_increase"] for r in treatments] == [0, 4000, 10000]
     for row in tables["financial_reporting_sensitivities"]:
-        assert (row["day_one_policy_loss"], row["total_recognised_loss"], row["closing_carrying_amount"]) == (
-            2000, 2500, 7500
+        assert (row["day_one_policy_loss"], row["recognised_loss_before_remission"],
+                row["carrying_amount_before_remission"]) == (2000, 2500, 7500)
+        assert (row["derecognition_event_id"], row["derecognition_date"], row["contractual_remission"]) == (
+            control_ledger[-1]["event_id"], control_ledger[-1]["date"], 11000,
         )
+        assert (row["derecognition_loss"], row["derecognition_cash"], row["closing_carrying_amount"],
+                row["total_recognised_loss"]) == (7500, 0, 0, 10000)
     with pytest.raises(ValueError, match="either incremental ECL or subsequent fair-value"):
         accounts_control("FVTPL", 10000, 8000, ecl=500, fv_loss=500)
     case, tx, ledger = control_loan()
@@ -124,3 +138,30 @@ def test_unknown_receipt_cannot_be_promoted_to_a_zero_aggregate():
     summary, _ = reconcile_case(variants, transactions, opening)
     assert summary["net_public_cash"] is summary["closing_debt"] is None
     assert summary["known_public_advance"] == summary["last_observed_debt"] == 10000
+
+
+def test_gross_scope_and_revised_component_sources_are_kept():
+    pinned = Path("legacy/L01/pinned/replayed_stdout.md").read_bytes()
+    upload = Path("legacy/L01/upload/uc_welfare_engine_outputs.md").read_bytes()
+    cells = {}
+    for variant, source, first, year_one in (("pinned-main", pinned, 34, 52), ("upload", upload, 35, 55)):
+        lines = source.decode().splitlines()
+        for number, columns in [(row, (3, 4, 5)) for row in range(1, 12)] + [(0, (2,))]:
+            lineno = first + number - 1 if number else year_one
+            for column in columns:
+                key = f"{variant}-T3R{number}C{column}" if number else f"{variant}-T4R1C{column}"
+                cells[key] = dict(id=key, displayed_cell=lines[lineno - 1].split("|")[column].strip(),
+                                  line=str(lineno), sha256=digest(source))
+
+    tables, report = historical(cells, [], pinned)
+    gross = [r for r in tables["reconciliation"] if r["presentation"] == "Annual gross less comparator"]
+    assert [r["printed_gbp_bn"] for r in gross] == ["36.0", "39.1"]
+    assert {r["printed_scope_qualifier"] for r in gross} == {"Incl. Yr 1 DHSC"}
+    assert all("unresolved" in r["qualification"] for r in gross)
+    assert "Incl. Yr 1 DHSC" in report
+    revised = {r["presentation"]: r for r in tables["reconciliation"] if r["vintage"] == "revised pinned main"}
+    direct = revised["Core living package subtotal from printed components"]
+    fine = revised["Core living package subtotal from derivation note"]
+    assert (direct["calculated_gbp_bn"], fine["calculated_gbp_bn"]) == ("66.1", "66.08")
+    assert "lines 34–38" in direct["source"] and "line 46" in fine["source"]
+    assert {f"pinned-main-T3R{row}C3" for row in range(1, 5)} <= {r["id"] for r in tables["printed_cells"]}

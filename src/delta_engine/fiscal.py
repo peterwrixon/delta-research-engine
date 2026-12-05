@@ -257,11 +257,19 @@ def contract_years(case, ledger, coverage):
         rows = list(group)
         end = date(int(year[:4]) + 1, 3, 31)
         totals = period_totals(rows)
+        components = (
+            ("closing_balance", "last_event_balance", "closing_stock"),
+            ("closing_principal", "last_event_principal", "closing_principal"),
+            ("closing_interest", "last_event_interest", "closing_interest"),
+            ("total_unpaid_collectible", "last_event_unpaid_collectible", "total_unpaid_collectible"),
+        )
+        last_event = {last: totals.pop(source) for source, last, _ in components}
+        covered = coverage is not None and coverage >= end
+        closing = {stock: last_event[last] if covered else None for _, last, stock in components}
         yield dict(
             case=case, fiscal_year=year, first_event=rows[0]["date"], last_event=rows[-1]["date"],
-            coverage_through=coverage, last_event_balance=totals.pop("closing_balance"),
-            closing_stock=rows[-1]["closing_balance"] if coverage and coverage >= end else None,
-            price_basis=PRICE_BASIS, **totals,
+            coverage_through=coverage, closing_stock_status="open" if closing["closing_stock"] is None else "covered",
+            price_basis=PRICE_BASIS, **last_event, **closing, **totals,
         )
 
 
@@ -277,7 +285,8 @@ def accounts_control(basis, nominal, fair_value, ecl=None, fv_loss=None):
         day_one_policy_loss=nominal - fair_value, incremental_ecl=ecl, subsequent_fair_value_loss=fv_loss,
         ecl_status="illustrative" if ecl is not None else "inapplicable",
         fair_value_movement_status="illustrative" if fv_loss is not None else "inapplicable",
-        total_recognised_loss=nominal - fair_value + subsequent, closing_carrying_amount=fair_value - subsequent,
+        recognised_loss_before_remission=nominal - fair_value + subsequent,
+        carrying_amount_before_remission=fair_value - subsequent,
     )
 
 
@@ -309,14 +318,27 @@ def controls(appraisal):
             hypothetical_nonfinancial_expenditure=10000 - f4, inception_psnb_increase=10000 - f4,
             status="conditional illustration", price_basis=PRICE_BASIS, source="P3-ESA §4.8; P3-ONS precedent",
         ))
-    fr = [dict(
-        case="control-loan", transaction_id="control-advance", reporting_entity=department,
-        initial_recognition_date=d1, subsequent_recognition_date=d3,
-        price_basis=PRICE_BASIS, status="conditional illustration", source="P3-FRMAN ch. 8",
-        qualification="Assumed qualifying inception measurement. Subsequent loss is incremental to the "
-        "recognised concession. No separate ECL on FVTPL.",
-        **accounts_control(basis, 10000, 8000, **adjustment),
-    ) for basis, adjustment in (("amortised cost", {"ecl": 500}), ("FVTPL", {"fv_loss": 500}))]
+    remission = ledger[-1]
+    require(remission["kind"] == "term_end" and remission["closing_balance"] == 0
+            and remission["cash_to_lender"] == 0 and remission["remission"] == remission["opening_balance"],
+            "financial reporting control requires full noncash contractual remission")
+    fr = []
+    for basis, adjustment in (("amortised cost", {"ecl": 500}), ("FVTPL", {"fv_loss": 500})):
+        measurement = accounts_control(basis, 10000, 8000, **adjustment)
+        derecognition_loss = measurement["carrying_amount_before_remission"]
+        fr.append(dict(
+            case=remission["case"], transaction_id="control-advance", reporting_entity=department,
+            initial_recognition_date=d1, subsequent_recognition_date=remission["date"],
+            subsequent_recognition_order="before same-day contractual remission",
+            derecognition_date=remission["date"], derecognition_event_id=remission["event_id"],
+            contractual_remission=remission["remission"], derecognition_loss=derecognition_loss,
+            derecognition_cash=remission["cash_to_lender"], closing_carrying_amount=0,
+            total_recognised_loss=measurement["recognised_loss_before_remission"] + derecognition_loss,
+            price_basis=PRICE_BASIS, status="conditional illustration", source="P3-FRMAN ch. 8 and IFRS 9 derecognition",
+            qualification="The subsequent loss is incremental to the recognised concession. Expiry removes only "
+            "the remaining carrying amount. FVTPL uses a single fair-value movement.",
+            **measurement,
+        ))
     guarantee = [
         dict(case="control-guarantee-uncalled", date=d1, reporting_entity=department, guaranteed_exposure=50000,
              call=None, cash_paid=0, status="uncalled; no transaction", accounting_value=None, price_basis=PRICE_BASIS),
@@ -410,7 +432,9 @@ def fixture_report(cases, sensitivity):
         "", "Framework figures for the household cases remain open. The statistical control posts the same "
         "£100 advance under three assumptions. The illustrative partition assigns £60 to F.4 and £40 to "
         "nonfinancial expenditure. The financial reporting control illustrates a £20 initial loss and £5 "
-        "additional loss under either measurement path. Social costs, benefits and circulation remain open. "
+        "incremental loss under either measurement path. On 30 September 2027 the £75 carrying amount is measured "
+        "before remission. Expiry derecognises that £75 without cash and leaves a £0 carrying amount. "
+        "Social costs, benefits and circulation remain open. "
         "Unverified offsets receive £0 credit.",
         "", f"[PUB-005 claim register]({PUB005})",
     ]
@@ -420,7 +444,8 @@ def fixture_report(cases, sensitivity):
 def run_fiscal(args, root):
     require_checkout(root)
     cells, locators, sources = frozen_evidence(args.pass3)
-    historical_tables, historical_md = historical(cells, locators)
+    pinned_stdout = (root / "legacy/L01/pinned/replayed_stdout.md").read_bytes()
+    historical_tables, historical_md = historical(cells, locators, pinned_stdout)
     all_cash, all_ledger, summaries, daily, fiscal_loans, frameworks, posts = [], [], [], [], [], [], []
     coverage_by_case = {}
     appraisal = None
@@ -484,6 +509,7 @@ def run_fiscal(args, root):
     ))
     save_comparison(root, args.output / "historical", historical_tables, historical_md, dict(
         pass3_sha256=PASS3, source_members=["P3-H_legacy_printed_cells.csv", "P3-H_historical_numeric_locators.csv"],
+        pinned_derivation_note=dict(path="legacy/L01/pinned/replayed_stdout.md", sha256=digest(pinned_stdout)),
         assurance_schedule=PUB003, original_reconciliation=REGISTER,
         reporting_perimeter="historical DELTA model perimeter as printed",
         sign="gross less comparator; residual is printed minus reconstructed at printed precision",

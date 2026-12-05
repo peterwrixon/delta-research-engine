@@ -720,3 +720,10 @@ development controls and should stay separate from household outputs. The source
 [Government Financial Reporting Manual 2026–27](https://assets.publishing.service.gov.uk/media/69b42fcae2719934bb53a227/FReM_2026-27_March_2026_Release.pdf),
 [ONS student lending methodology](https://www.ons.gov.uk/economy/governmentpublicsectorandtaxes/publicsectorfinance/methodologies/studentloansinthepublicsectorfinancesamethodologicalguide)
 and the [2026 Green Book](https://www.gov.uk/government/publications/the-green-book--2/the-green-book-2026).
+
+The fiscal-year loan table shows dated last-event stocks separately from covered year-end principal,
+interest and collectible amounts. The financial reporting control first measures the synthetic
+loan immediately before remission, then removes the remaining carrying amount on the same day.
+The historical table reproduces both the revised printed components and the finer derivation
+note. Both Table 3 gross totals retain the printed “Incl. Yr 1 DHSC” caveat. Their composition
+remains open alongside the separate Year 1 passporting addition.
