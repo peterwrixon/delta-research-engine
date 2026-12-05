@@ -482,14 +482,17 @@ assumptions. The fixture charges, thresholds, dates and rates are illustrative.
   Advance cash increases principal. Receipts pay interest first, then principal. A linked refund
   reverses the unused part of the original allocation, principal first, and reopens that debt.
 - Supply dated income records in each assessment period, including a zero record for known zero
-  income. Add records together only where the contract permits it. Each selected rule fixes the
-  period threshold and the rate applied to positive excess income. A configured hardship pause
-  sets the collectible amount to zero. A configured protected floor limits cumulative collection
-  for the assessment to resources above that floor. Supply the applicable resources after other
-  commitments in the same period. The ledger makes no adequacy judgment from earnings alone.
-  An explicit zero collection against a positive collectible amount is missed collection.
+  income. The ledger pools income records under one assessment ID. Use separate IDs when
+  the contract assesses each source independently. Each selected rule fixes the period threshold
+  and the rate applied to positive excess income. A configured hardship pause sets the collectible
+  amount to zero. A configured protected floor limits cumulative collection for the assessment to
+  resources above that floor. Supply resources after other commitments and before any repayments
+  on this loan for that period. For a known resource deficit, pass zero and retain the signed
+  deficit in the adapter's evidence. An explicit zero collection against a positive collectible
+  amount is missed collection.
 - Supply the annual income base separately for a true-up, and identify the provisional assessments
-  it replaces. The result credits their net cash, calculates any additional collectible amount and
+  it replaces. Their net receipts reduce both the annual amount due and the headroom above the
+  annual protected floor. A linked refund restores headroom as the net credit falls. The true-up
   shows any refund due. Use a dated `collect` or `refund` to record actual cash. The adapter must
   reflect any permanent waiver in the annual assessment base or rules. A protected amount in one
   provisional period does not automatically become a permanent annual waiver.

@@ -139,6 +139,30 @@ def test_annual_shortfall_compares_with_paid_amount_and_supersedes_prior_unpaid(
     )
 
 
+def test_annual_protected_floor_counts_net_provisional_receipts():
+    provisional = assessed(200000)
+    provisional[-1]["amount"] = 7000
+    year_end = "2027-12-31"
+    rows = run([
+        dict(advance(), amount=100000),
+        *provisional,
+        event("full-year", "income", year_end, period="annual", amount=350000),
+        event("annual", "true_up", year_end, sequence=1, start="2027-01-01", end=year_end,
+              rule="annual", hardship=False, resources=188000, replaces=["ap"]),
+        event("top-up", "collect", year_end, sequence=2, assessment="annual", amount=20000),
+        event("refund", "refund", "2028-01-02", receipt="pay", amount=2000),
+        event("new-top-up", "collect", "2028-01-03", assessment="annual", amount=20000),
+    ])
+    annual, top_up, refund, new_top_up = rows[-4:]
+    assert (annual["assessed"], annual["credited_receipts"], annual["collectible"]) == (15000, 7000, 1000)
+    assert (top_up["gross_receipts"], top_up["unapplied_cash"], top_up["unpaid_collectible"]) == (1000, 19000, 0)
+    assert (refund["credited_receipts"], refund["unpaid_collectible"]) == (5000, 2000)
+    assert new_top_up["gross_receipts"] == 2000
+    assert 188000 - sum(row["net_receipts"] for row in rows) == 180000
+    for row in rows:
+        check_reconciliation(row)
+
+
 def test_unknown_sale_withholds_dependent_balance_and_keeps_no_cash_sale_distinct():
     original = CASES["P3-HH-02"]["events"]
     sale = dict(original[-1], prior_charges=None)

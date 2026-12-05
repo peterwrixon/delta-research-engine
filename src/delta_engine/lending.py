@@ -128,8 +128,9 @@ class Assessment:
     replaced_by: str | None = None
 
     def collectible(self, balance):
-        due = None if self.assessed is None else max(0, self.assessed - self.credit - self.collected)
-        room = None if self.capacity is None else max(0, self.capacity - self.collected)
+        net_paid = self.credit + self.collected
+        due = None if self.assessed is None else max(0, self.assessed - net_paid)
+        room = None if self.capacity is None else max(0, self.capacity - net_paid)
         return capped(due, room, balance)
 
     def refund_due(self):
