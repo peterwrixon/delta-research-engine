@@ -601,12 +601,17 @@ weights or take-up assumptions enter either case table. At the application bound
   different assessment IDs to different sources. Signed resources after other commitments are
   retained in the affordability file. A known deficit passes zero to T14 and an unknown amount
   stays open. In the combined case, resources of £1,880 against a £1,800 floor leave £80 for both
-  loans. Use the same `household_scenario` for loan sleeves modelled together. A shared resource
-  period needs one budget with explicit allocations. Cross-application cases reusing a budget
-  and period must declare their household scenarios. Distinct scenario IDs keep alternatives
-  independent. The fixture reserves £80 for the mortgage and zero for the asset loan. Each
-  allocation can be used once per scenario. The mortgage's £70 provisional credit permits £10
-  more against £150 assessed. A £20 linked refund frees £20 within the mortgage allocation.
+  loans. Give each household budget its own inclusive `period_start` and `period_end` for the
+  resources it measures. These dates are independent of earnings assessment dates. Use the same
+  `household_scenario` for loans modelled together. Repeated assessments using one budget,
+  including separate employers on the same loan, need distinct allocations within that budget.
+  Cross-application cases reusing a budget must declare their household scenarios. Distinct
+  scenario IDs keep alternatives independent. Overlapping budgets in one scenario are allowed
+  only where a same-loan true-up directly credits every provisional assessment using the
+  contained budget. Any shared true-up allocation must cover the provisional collection
+  headroom it inherits. The fixture reserves £80 for the mortgage and zero for the asset loan.
+  The mortgage's £70 provisional credit permits £10 more against £150 assessed. A £20 linked
+  refund frees £20 within the mortgage allocation.
 - A receipt of unknown amount still blocks downstream cash and balances in T14. The application
   records separately evidenced payments, such as the second £400 bridge payment to the lender.
   Affected closing debt and aggregate recovery remain open.

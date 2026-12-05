@@ -4,7 +4,7 @@ import csv
 from collections import defaultdict
 from decimal import Decimal
 from io import StringIO
-from itertools import groupby
+from itertools import combinations, groupby
 
 from .assets import rounded
 from .bundle import digest, require_checkout
@@ -61,36 +61,71 @@ def household_scenario(application, case):
     return case.get("household_scenario", f"{application}:{case['id']}")
 
 
-def validate_shared_budgets(fixtures):
-    periods = defaultdict(list)
-    scenario_budgets = defaultdict(list)
+def resource_period(budget):
+    require("period_start" in budget and "period_end" in budget,
+            "affordability budget requires a dated resource period")
+    start, end = dated(budget["period_start"]), dated(budget["period_end"])
+    require(start <= end, "reversed household resource period")
+    return start, end
+
+
+def validate_shared_budgets(fixtures, terms):
+    budgets = fixtures["budgets"]
+    scenarios = defaultdict(lambda: defaultdict(list))
     cross_application_uses = defaultdict(list)
     for application in ("mortgage", "assets"):
         for case in fixtures[application]:
             scenario = household_scenario(application, case)
             sleeve = (application, case["id"])
+            contract = terms["contracts"][terms["policies"][case["policy"]]["contract"]]
             for entry in fixtures["repayment"][case["repayment"]]:
                 if entry["kind"] in ("assess", "true_up"):
-                    window = (entry["start"], entry["end"])
-                    periods[(scenario, *window)].append((sleeve, entry))
-                    scenario_budgets[(scenario, entry["budget"])].append((sleeve, entry))
-                    cross_application_uses[(entry["budget"], *window)].append(
-                        (application, case.get("household_scenario"))
-                    )
+                    key = entry["budget"]
+                    floor = contract["assessments"][entry["rule"]]["protected_floor"]
+                    scenarios[scenario][key].append((sleeve, entry, floor))
+                    cross_application_uses[key].append((application, case.get("household_scenario")))
     for uses in cross_application_uses.values():
         if len({application for application, _ in uses}) > 1:
             require(all(scenario for _, scenario in uses),
                     "cross-application budget reuse requires explicit household scenarios")
-    for assessments in (*periods.values(), *scenario_budgets.values()):
-        if len({sleeve for sleeve, _ in assessments}) < 2:
-            continue
-        budgets = {entry["budget"] for _, entry in assessments}
-        require(
-            len(budgets) == 1
-            and all(entry.get("allocation") is not None and fixtures["budgets"][entry["budget"]].get("allocations")
-                    for _, entry in assessments),
-            "shared resource period requires one budget with explicit allocations",
-        )
+
+    for claims in scenarios.values():
+        windows = {key: resource_period(budgets[key]) for key in claims}
+        for key, uses in claims.items():
+            if len(uses) > 1:
+                require(budgets[key].get("allocations") and all(entry.get("allocation") is not None for _, entry, _ in uses),
+                        "shared resource period requires one budget with explicit allocations")
+
+        # Only a true-up that credits every overlapping provisional assessment may span two budgets.
+        provisional = defaultdict(list)
+        for first, second in combinations(claims, 2):
+            outer, inner = sorted((first, second), key=lambda key: windows[key][1] - windows[key][0], reverse=True)
+            start, end = windows[outer]
+            earlier, later = windows[inner]
+            if max(start, earlier) > min(end, later):
+                continue
+            require(start <= earlier <= later <= end and windows[outer] != windows[inner],
+                    "overlapping resource periods require one budget")
+            replaced_by = {(sleeve, target): entry["id"]
+                           for sleeve, entry, _ in claims[outer] if entry["kind"] == "true_up"
+                           for target in entry["replaces"]}
+            for sleeve, entry, floor in claims[inner]:
+                replacement = replaced_by.get((sleeve, entry["id"]))
+                require(replacement is not None,
+                        "overlapping resource periods require a same-loan true-up crediting provisional assessments")
+                provisional[(outer, sleeve, replacement)].append((inner, entry, floor))
+
+        for key, uses in claims.items():
+            if len(uses) < 2:
+                continue
+            for sleeve, entry, floor in uses:
+                earlier_claims = provisional.get((key, sleeve, entry["id"]))
+                if earlier_claims:
+                    reserved = budget_resources(budgets[key], floor, entry.get("allocation"))[2]
+                    exposure = known_sum(budget_resources(budgets[inner], earlier_floor, earlier.get("allocation"))[2]
+                                         for inner, earlier, earlier_floor in earlier_claims)
+                    require(exposure is not None and reserved is not None and exposure <= reserved,
+                            "shared true-up allocation must cover the provisional collection headroom")
 
 
 def repayment_events(specs, budgets, contract, pooling, scenario, used_allocations):
@@ -121,6 +156,7 @@ def repayment_events(specs, budgets, contract, pooling, scenario, used_allocatio
             signed, row["resources"], headroom = budget_resources(budget, floor, allocation)
             evidence.append(dict(
                 assessment=row["id"], date=row["date"], budget=budget_id,
+                resource_start=budget["period_start"], resource_end=budget["period_end"],
                 pooling=pooling[row["rule"]], earnings_sources=", ".join(sorted(sources)),
                 resources_before_other_commitments=budget["resources"], other_committed=budget["committed"],
                 signed_resources=signed, resources_to_t14=row["resources"], protected_floor=floor,
@@ -476,7 +512,7 @@ def run_applications(args, root):
     asset, asset_hashes = asset_inputs(args.assets)
     appraisal = Appraisal(dated(terms["valuation_date"]), rate(terms["nominal_annual_discount"], 0))
     observation = dated(terms["observation_date"])
-    validate_shared_budgets(fixtures)
+    validate_shared_budgets(fixtures, terms)
     used_allocations = set()
     results = {name: run_cases(name, terms, fixtures, asset, appraisal, observation, used_allocations)
                for name in ("mortgage", "assets")}

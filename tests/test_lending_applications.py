@@ -156,7 +156,9 @@ def test_shared_resource_period_requires_one_allocated_budget(bundles, tmp_path,
         yearly_asset["budget"] = "duplicate"
     with pytest.raises(SystemExit, match="2"):
         run_variant(bundles, tmp_path, fixtures)
-    assert "shared resource period requires one budget with explicit allocations" in capsys.readouterr().err
+    error = ("shared resource period requires one budget with explicit allocations" if change == "no allocations"
+             else "overlapping resource periods")
+    assert error in capsys.readouterr().err
 
 
 def test_cross_application_budget_reuse_requires_a_declared_household(bundles, tmp_path, fixtures, capsys):
@@ -220,3 +222,55 @@ def test_sale_costs_exhaust_proceeds_with_priority_open(bundles, tmp_path, fixtu
     assert row["priority"] == "unresolved"
     assert row["senior_charges"] == row["senior_unpaid"] == ""
     assert ints(row, "senior_paid", "free_equity", "public_recovery", "debt_after_sale") == (0, 0, 0, 536250)
+
+
+@pytest.mark.parametrize("resource_start", ["2027-01-01", "2027-01-02"])
+def test_overlapping_resource_budgets_cannot_claim_the_same_headroom(
+    bundles, tmp_path, fixtures, capsys, resource_start,
+):
+    fixtures["budgets"]["pooled"]["period_start"] = resource_start
+    assessment = next(row for row in fixtures["repayment"]["combined_asset"] if row["kind"] == "assess")
+    assessment.update(start="2027-01-02", budget="pooled")
+    assessment.pop("allocation")
+    with pytest.raises(SystemExit, match="2"):
+        run_variant(bundles, tmp_path, fixtures)
+    assert "overlapping resource periods" in capsys.readouterr().err
+
+
+def test_repeated_employer_assessments_require_allocations_on_one_loan(bundles, tmp_path, fixtures, capsys):
+    fixtures["budgets"]["two_sources"].pop("allocations")
+    for row in fixtures["repayment"]["two_sources"]:
+        if row["kind"] == "income":
+            row["amount"] = 160000
+        if row["kind"] == "assess":
+            row.pop("allocation")
+    with pytest.raises(SystemExit, match="2"):
+        run_variant(bundles, tmp_path, fixtures)
+    assert "shared resource period requires one budget with explicit allocations" in capsys.readouterr().err
+
+
+def test_shifted_assessment_can_use_its_share_of_the_same_resource_period(bundles, tmp_path, fixtures):
+    assessment = next(row for row in fixtures["repayment"]["combined_asset"] if row["kind"] == "assess")
+    assessment["start"] = "2027-01-02"
+    fixtures["budgets"]["combined"]["allocations"] = {"mortgage": 7000, "asset": 1000}
+    output = run_variant(bundles, tmp_path, fixtures)
+    mortgage, = read(output, "mortgage", "cases", "combined-mortgage")
+    asset, = read(output, "assets", "cases", "combined-asset")
+    assert (mortgage["net_public_receipts"], asset["net_public_receipts"]) == ("7000", "1000")
+
+
+def test_employer_allocations_cap_total_collection_on_one_loan(bundles, tmp_path, fixtures):
+    for row in fixtures["repayment"]["two_sources"]:
+        if row["kind"] == "income":
+            row["amount"] = 160000
+    output = run_variant(bundles, tmp_path, fixtures)
+    deductions = [row for row in read(output, "assets", "loan_events", "separate-jobs")
+                  if row["kind"] == "collect"]
+    assert [int(row["gross_receipts"]) for row in deductions] == [4000, 4000]
+
+
+def test_shared_true_up_reserves_headroom_for_provisional_collection(bundles, tmp_path, fixtures, capsys):
+    fixtures["budgets"]["combined"]["allocations"] = {"mortgage": 6000, "asset": 2000}
+    with pytest.raises(SystemExit, match="2"):
+        run_variant(bundles, tmp_path, fixtures)
+    assert "shared true-up allocation must cover the provisional collection headroom" in capsys.readouterr().err

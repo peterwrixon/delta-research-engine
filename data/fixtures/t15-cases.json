@@ -13,15 +13,16 @@
     "unresolved": {"date": "2027-12-31", "proceeds": 12000000, "costs": 300000, "senior_charges": 11500000, "borrower_share_bps": null, "consent": "unresolved", "priority": "unresolved", "public_cash_offer": 600000}
   },
   "budgets": {
-    "hh02": {"resources": 210000, "committed": 10000},
-    "prolonged": {"resources": 178000, "committed": 0},
-    "provisional": {"resources": 97000, "committed": 0},
-    "combined": {"resources": 190000, "committed": 2000, "allocations": {"mortgage": 8000, "asset": 0}},
-    "asset": {"resources": 100000, "committed": 4000},
-    "asset_deficit": {"resources": -100, "committed": 0},
-    "asset_unknown": {"resources": null, "committed": 0},
-    "two_sources": {"resources": 190000, "committed": 2000, "allocations": {"job-a": 4000, "job-b": 4000}},
-    "pooled": {"resources": 190000, "committed": 2000}
+    "hh02": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": 210000, "committed": 10000},
+    "prolonged": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": 178000, "committed": 0},
+    "prolonged_2028": {"period_start": "2028-01-01", "period_end": "2028-12-31", "resources": 178000, "committed": 0},
+    "provisional": {"period_start": "2027-01-01", "period_end": "2027-01-31", "resources": 97000, "committed": 0},
+    "combined": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": 190000, "committed": 2000, "allocations": {"mortgage": 8000, "asset": 0}},
+    "asset": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": 100000, "committed": 4000},
+    "asset_deficit": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": -100, "committed": 0},
+    "asset_unknown": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": null, "committed": 0},
+    "two_sources": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": 190000, "committed": 2000, "allocations": {"job-a": 4000, "job-b": 4000}},
+    "pooled": {"period_start": "2027-01-01", "period_end": "2027-12-31", "resources": 190000, "committed": 2000}
   },
   "repayment": {
     "none": [
@@ -48,7 +49,7 @@
       {"id": "income-2027", "date": "2027-12-31", "kind": "assess", "sequence": 1, "start": "2027-01-01", "end": "2027-12-31", "rule": "hh02", "budget": "prolonged", "hardship": true},
       {"id": "no-cash-2027", "date": "2027-12-31", "kind": "collect", "sequence": 2, "assessment": "income-2027", "amount": 0},
       {"id": "earnings-2028", "date": "2028-12-31", "kind": "income", "sequence": 0, "period": "income-2028", "amount": 1500000, "source": "primary job"},
-      {"id": "income-2028", "date": "2028-12-31", "kind": "assess", "sequence": 1, "start": "2028-01-01", "end": "2028-12-31", "rule": "hh02", "budget": "prolonged", "hardship": true},
+      {"id": "income-2028", "date": "2028-12-31", "kind": "assess", "sequence": 1, "start": "2028-01-01", "end": "2028-12-31", "rule": "hh02", "budget": "prolonged_2028", "hardship": true},
       {"id": "no-cash-2028", "date": "2028-12-31", "kind": "collect", "sequence": 2, "assessment": "income-2028", "amount": 0}
     ],
     "combined": [
