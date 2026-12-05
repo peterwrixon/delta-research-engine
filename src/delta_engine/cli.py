@@ -14,6 +14,7 @@ from .assets import run_assets
 from .lending_report import run_lending
 from .lending_applications import run_applications
 from .fiscal import run_fiscal
+from .publication import run_publication
 from .payments import run_payments
 from .inputs import read_cases, read_policy, read_rules
 from .model import FORMULA_VERSION, national_transfer
@@ -134,6 +135,10 @@ def main(argv=None):
     fiscal.add_argument("--applications", type=Path, required=True, help="reviewed T15 application bundle root")
     fiscal.add_argument("--pass3", type=Path, required=True, help="frozen Stage 3 Pass 3 archive")
     fiscal.add_argument("--output", type=Path, required=True)
+    publication = commands.add_parser("publication-tables", help="build private candidate tables from reviewed T16 evidence")
+    publication.add_argument("--fiscal", type=Path, required=True, help="reviewed T16 bundle root")
+    publication.add_argument("--review-receipt", type=Path, required=True, help="commit-specific independent T16 results.txt")
+    publication.add_argument("--output", type=Path, required=True)
     travel = commands.add_parser("hub-travel", help="compare access and cash for a return journey")
     travel.add_argument("--cases", type=Path, default=Path("data/fixtures/hub-travel.json"))
     travel.add_argument("--output", type=Path, required=True)
@@ -161,6 +166,9 @@ def main(argv=None):
                          help="also print the withheld national DWP transfer as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.command == "publication-tables":
+            run_publication(args, Path.cwd())
+            return
         if args.command == "fiscal":
             run_fiscal(args, Path.cwd())
             return

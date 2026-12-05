@@ -39,16 +39,16 @@ def optional_int(value):
     return None if value == "" else int(value)
 
 
-def reviewed_payloads(path, expected):
+def reviewed_payloads(path, expected, *, checkpoint="T15"):
     raw = (path / "sha256.json").read_bytes()
-    require(digest(raw) == expected, f"{path.name}: T15 manifest differs from the reviewed checkpoint")
+    require(digest(raw) == expected, f"{path.name}: {checkpoint} manifest differs from the reviewed checkpoint")
     manifest = json.loads(raw)
     require(set(manifest) == {p.name for p in path.iterdir()} - {"sha256.json"},
-            f"{path.name}: T15 payload inventory mismatch")
+            f"{path.name}: {checkpoint} payload inventory mismatch")
     payloads = {}
     for filename, checksum in manifest.items():
         data = (path / filename).read_bytes()
-        require(digest(data) == checksum, f"{path.name}/{filename}: T15 payload digest mismatch")
+        require(digest(data) == checksum, f"{path.name}/{filename}: {checkpoint} payload digest mismatch")
         payloads[filename] = data
     return payloads
 

@@ -727,3 +727,34 @@ loan immediately before remission, then removes the remaining carrying amount on
 The historical table reproduces both the revised printed components and the finer derivation
 note. Both Table 3 gross totals retain the printed “Incl. Yr 1 DHSC” caveat. Their composition
 remains open alongside the separate Year 1 passporting addition.
+
+## T19 private publication candidates from T16
+
+Use the corrected T16 bundles and the commit-specific independent review receipt
+(`outputs/independent/results.txt` from the detached T16 review). The CLI pins the receipt,
+both manifests and the reviewed T16 commit. It verifies each input payload before extracting
+rows. The release and manuscript records remain separate.
+
+```sh
+uv sync --locked
+uv run --locked pytest -q tests/test_publication.py tests/test_fiscal.py
+uv run --locked delta-engine publication-tables --fiscal ../delta-research-engine-t16/outputs/t16-corrected \
+  --review-receipt "$review_receipt" --output outputs/t19
+uv run --locked delta-engine publication-tables --fiscal ../delta-research-engine-t16/outputs/t16-corrected \
+  --review-receipt "$review_receipt" --output outputs/t19-repeat
+diff -r outputs/t19 outputs/t19-repeat
+```
+
+The five local table IDs in `table_register.csv` are stable candidate identifiers. They are distinct
+from existing manuscript figure numbers. `claim_mapping.csv` identifies supported portions of
+PUB-005's numbered cases and the provenance for the other candidate tables. Its schematic
+Figure 2 has no numerical-table assignment. The readable comparison renders the same
+semantic values as `figures.csv` and `historical_reconciliation.csv`. The latter links to the
+printed cells and numeric locators via `historical_lineage.csv`. Each value has a source line
+and, for selected fields, a column, the source commit and manifest digest, scope and caveat.
+
+`assurance.csv` records the producer's original pending field, locked rebuild verification
+and the later independent T16 review as separate observations. It keeps T19 independent review,
+official classification and founder release approval separate under D024, D029, D038 and P007.
+`withheld_claims.csv` lists missing evidence and gates. A synthetic regression alters a test
+receipt and its dependent asset cash and debt only. The real CLI accepts the reviewed manifests.
