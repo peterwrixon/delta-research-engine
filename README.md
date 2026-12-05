@@ -580,10 +580,13 @@ uv run --locked pytest -q tests/test_lending_applications.py tests/test_lending.
 readable case table, `cases.csv` and linked dated cash, affordability and loan rows. The mortgage
 bundle includes lender schedules and sale waterfalls. The asset bundle retains T13 event, origination,
 component and repair sensitivity rows. The shared observation date is 31 December 2028 for closing
-public loan stocks. Ledger rows show only the dated events supplied. Known but incomplete histories
-retain their cash evidence and last observed debt, with affected closing balances and recovery left
-open. In a mortgage lender schedule, arrears reflect the listed instalments and any separately
-verified opening arrears. Monthly obligations between selected dates require their own evidence.
+public loan stocks. A closing stock and aggregate recovery require explicit loan coverage through
+that date. A stated cutoff must be at or after the last supplied loan event and at or before the
+common date. Incomplete histories retain their cash evidence and the latest known ledger balance
+with its own date. Affected closing balances and recovery remain open. Lender schedule rows use
+distinct dates and are replayed in chronological order. Arrears reflect the listed instalments
+and separately verified opening arrears. Monthly obligations between selected dates require
+their own evidence.
 
 Contracts and appraisal assumptions are in `config/scenarios/t15-lending.json`. Invented origination,
 eligibility, income and resource histories are in `data/fixtures/t15-cases.json`. No population
@@ -598,9 +601,12 @@ weights or take-up assumptions enter either case table. At the application bound
   different assessment IDs to different sources. Signed resources after other commitments are
   retained in the affordability file. A known deficit passes zero to T14 and an unknown amount
   stays open. In the combined case, resources of £1,880 against a £1,800 floor leave £80 for both
-  loans. The fixture allocates the full £80 to the mortgage and zero to the asset loan. Each
-  allocation can be used once. The mortgage's £70 provisional credit permits £10 more against
-  £150 assessed. A £20 linked refund frees £20 within the mortgage allocation.
+  loans. Use the same `household_scenario` for loan sleeves modelled together. A shared resource
+  period needs one budget with explicit allocations. Cross-application cases reusing a budget
+  and period must declare their household scenarios. Distinct scenario IDs keep alternatives
+  independent. The fixture reserves £80 for the mortgage and zero for the asset loan. Each
+  allocation can be used once per scenario. The mortgage's £70 provisional credit permits £10
+  more against £150 assessed. A £20 linked refund frees £20 within the mortgage allocation.
 - A receipt of unknown amount still blocks downstream cash and balances in T14. The application
   records separately evidenced payments, such as the second £400 bridge payment to the lender.
   Affected closing debt and aggregate recovery remain open.
@@ -633,7 +639,9 @@ of the voluntary sale equity, leaving £3,362.50 as continuing debt. Both offers
 larger than the computed amount collectible. The sale table shows gross proceeds, costs, senior
 claims and actual senior settlement, then the borrower's available share and each party's
 retained equity where known. Charge priority and joint consent are fixture assumptions. Cases
-with unresolved consent, share or priority leave public recovery open.
+with unresolved consent, share or priority leave public recovery open where there may be equity
+after sale costs. If evidenced sale costs exhaust the proceeds, public recovery is zero and
+unresolved priority remains visible.
 
 **Evidence still needed for PUB-005.** Linked lender entry, cure and re-default spells, dated
 SMI eligibility and actual payments, feasible concessions and enforcement holds, remaining principal

@@ -81,6 +81,7 @@ def test_unknown_receipt_preserves_later_application_cash_only(bundles):
     case, = read(bundles, "mortgage", "cases", "unknown-cash")
     assert case["gross_public_out"] == "80000"
     assert case["closing_debt"] == case["net_public_receipts"] == ""
+    assert (case["last_observed_debt"], case["last_observed_debt_date"]) == ("40000", "2026-11-23")
     ledger = read(bundles, "mortgage", "loan_events", "unknown-cash")
     assert ledger[-1]["advance"] == ""
     assert ledger[-1]["status"] == "blocked_by_unknown_cash"
@@ -126,3 +127,96 @@ def test_complete_cases_reconcile_cash_and_contractual_debt_independently(bundle
         assert {row["observation_date"] for row in read(bundles, name, "cases")} == {"2028-12-31"}
         status = json.loads((bundles / name / "status.json").read_text())
         assert status["independent_assurance"] == "pending"
+
+
+def run_variant(bundles, tmp_path, fixtures):
+    cases = tmp_path / "cases.json"
+    cases.write_text(json.dumps(fixtures))
+    output = tmp_path / "variant"
+    main(["lending-applications", "--cases", str(cases), "--assets", str(bundles.parent / "t13"),
+          "--output", str(output)])
+    return output
+
+
+@pytest.fixture
+def fixtures():
+    return json.loads(Path("data/fixtures/t15-cases.json").read_text())
+
+
+@pytest.mark.parametrize("change", ["no allocations", "different budget"])
+def test_shared_resource_period_requires_one_allocated_budget(bundles, tmp_path, fixtures, capsys, change):
+    yearly_mortgage = next(event for event in fixtures["repayment"]["combined"] if event["id"] == "annual")
+    yearly_asset = next(event for event in fixtures["repayment"]["combined_asset"] if event["kind"] == "assess")
+    if change == "no allocations":
+        fixtures["budgets"]["combined"].pop("allocations")
+        yearly_mortgage.pop("allocation")
+        yearly_asset.pop("allocation")
+    else:
+        fixtures["budgets"]["duplicate"] = fixtures["budgets"]["combined"]
+        yearly_asset["budget"] = "duplicate"
+    with pytest.raises(SystemExit, match="2"):
+        run_variant(bundles, tmp_path, fixtures)
+    assert "shared resource period requires one budget with explicit allocations" in capsys.readouterr().err
+
+
+def test_cross_application_budget_reuse_requires_a_declared_household(bundles, tmp_path, fixtures, capsys):
+    for application in ("mortgage", "assets"):
+        case = next(row for row in fixtures[application] if row.get("household_scenario") == "combined-household")
+        case.pop("household_scenario")
+    with pytest.raises(SystemExit, match="2"):
+        run_variant(bundles, tmp_path, fixtures)
+    assert "cross-application budget reuse requires explicit household scenarios" in capsys.readouterr().err
+
+
+def test_alternative_households_can_reuse_an_allocation_name(bundles, tmp_path, fixtures):
+    case = next(row for row in fixtures["assets"] if row["id"] == "combined-asset")
+    case["household_scenario"] = "independent-asset-alternative"
+    event = next(row for row in fixtures["repayment"]["combined_asset"] if row["kind"] == "assess")
+    event["allocation"] = "mortgage"
+    output = run_variant(bundles, tmp_path, fixtures)
+    asset, = read(output, "assets", "cases", "combined-asset")
+    mortgage, = read(output, "mortgage", "cases", "combined-mortgage")
+    assert (asset["net_public_receipts"], mortgage["net_public_receipts"]) == ("6000", "8000")
+
+
+def test_stock_requires_explicit_coverage(bundles, tmp_path, fixtures):
+    smi = next(case for case in fixtures["mortgage"] if case["id"] == "HH-01")
+    smi.pop("balance_observed_through")
+    output = run_variant(bundles, tmp_path, fixtures)
+    summary, = read(output, "mortgage", "cases", "HH-01")
+    assert summary["closing_debt"] == summary["net_public_receipts"] == summary["observed_through"] == ""
+    assert (summary["last_observed_debt"], summary["last_observed_debt_date"]) == ("45750", "2026-11-23")
+
+
+@pytest.mark.parametrize("cutoff, error", [
+    ("2026-11-23", "loan history extends beyond its coverage date"),
+    ("2029-01-01", "loan coverage date is after the common observation date"),
+])
+def test_stock_cutoff_must_agree_with_loan_history(bundles, tmp_path, fixtures, capsys, cutoff, error):
+    case = next(row for row in fixtures["mortgage"] if row["id"] == "HH-02")
+    case["balance_observed_through"] = cutoff
+    with pytest.raises(SystemExit, match="2"):
+        run_variant(bundles, tmp_path, fixtures)
+    assert error in capsys.readouterr().err
+
+
+def test_mortgage_schedule_posts_cure_in_chronological_order(bundles, tmp_path, fixtures):
+    fixtures["mortgage_histories"]["persistent"]["periods"].reverse()
+    output = run_variant(bundles, tmp_path, fixtures)
+    assert read(output, "mortgage", "mortgage_periods", "prolonged") == read(
+        bundles, "mortgage", "mortgage_periods", "prolonged"
+    )
+    case, = read(output, "mortgage", "cases", "prolonged")
+    public = [row for row in read(output, "mortgage", "cash", "prolonged") if row["purpose"] == "advance"]
+    assert [(row["date"], row["amount"]) for row in public] == [("2026-11-23", "400000")]
+    assert case["last_lender_period"] == "2028-12-23"
+
+
+def test_sale_costs_exhaust_proceeds_with_priority_open(bundles, tmp_path, fixtures):
+    sale = fixtures["sales"]["hh02"]
+    sale.update(costs=sale["proceeds"], priority="unresolved", senior_charges=None)
+    output = run_variant(bundles, tmp_path, fixtures)
+    row, = read(output, "mortgage", "sales", "HH-02")
+    assert row["priority"] == "unresolved"
+    assert row["senior_charges"] == row["senior_unpaid"] == ""
+    assert ints(row, "senior_paid", "free_equity", "public_recovery", "debt_after_sale") == (0, 0, 0, 536250)

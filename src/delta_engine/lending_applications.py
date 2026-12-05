@@ -8,7 +8,7 @@ from itertools import groupby
 
 from .assets import rounded
 from .bundle import digest, require_checkout
-from .lending import Appraisal, Contract, dated, known_sum, money, rate, replay
+from .lending import Appraisal, Contract, capped, dated, known_sum, money, rate, replay
 from .lending_report import period_totals
 from .local_comparison import read_input, save_comparison
 from .payment_schedule import require
@@ -57,7 +57,43 @@ def budget_resources(budget, floor, allocation):
     return signed, translated, headroom
 
 
-def repayment_events(specs, budgets, contract, pooling, used_allocations):
+def household_scenario(application, case):
+    return case.get("household_scenario", f"{application}:{case['id']}")
+
+
+def validate_shared_budgets(fixtures):
+    periods = defaultdict(list)
+    scenario_budgets = defaultdict(list)
+    cross_application_uses = defaultdict(list)
+    for application in ("mortgage", "assets"):
+        for case in fixtures[application]:
+            scenario = household_scenario(application, case)
+            sleeve = (application, case["id"])
+            for entry in fixtures["repayment"][case["repayment"]]:
+                if entry["kind"] in ("assess", "true_up"):
+                    window = (entry["start"], entry["end"])
+                    periods[(scenario, *window)].append((sleeve, entry))
+                    scenario_budgets[(scenario, entry["budget"])].append((sleeve, entry))
+                    cross_application_uses[(entry["budget"], *window)].append(
+                        (application, case.get("household_scenario"))
+                    )
+    for uses in cross_application_uses.values():
+        if len({application for application, _ in uses}) > 1:
+            require(all(scenario for _, scenario in uses),
+                    "cross-application budget reuse requires explicit household scenarios")
+    for assessments in (*periods.values(), *scenario_budgets.values()):
+        if len({sleeve for sleeve, _ in assessments}) < 2:
+            continue
+        budgets = {entry["budget"] for _, entry in assessments}
+        require(
+            len(budgets) == 1
+            and all(entry.get("allocation") is not None and fixtures["budgets"][entry["budget"]].get("allocations")
+                    for _, entry in assessments),
+            "shared resource period requires one budget with explicit allocations",
+        )
+
+
+def repayment_events(specs, budgets, contract, pooling, scenario, used_allocations):
     """Translate dated earnings and externally allocated resources into T14 events."""
     periods = defaultdict(set)
     for spec in specs:
@@ -79,7 +115,7 @@ def repayment_events(specs, budgets, contract, pooling, used_allocations):
             if budget.get("allocations"):
                 require(allocation is not None, "shared budget requires an explicit allocation")
             if allocation is not None:
-                token = (budget_id, allocation)
+                token = (scenario, budget_id, allocation)
                 require(token not in used_allocations, "protected headroom allocation already used")
                 used_allocations.add(token)
             signed, row["resources"], headroom = budget_resources(budget, floor, allocation)
@@ -99,7 +135,10 @@ def mortgage_origination(history, policy, terms):
     arrears = history["arrears"]
     periods, cash_rows, advances = [], [], []
     public = "mortgage fund"
-    for index, period in enumerate(history["periods"]):
+    schedule = sorted(history["periods"], key=lambda period: dated(period["date"]))
+    require(schedule and len({period["date"] for period in schedule}) == len(schedule),
+            "lender schedule requires distinct dated periods")
+    for index, period in enumerate(schedule):
         day, due, interest, resources = (period[k] for k in ("date", "due", "interest", "resources"))
         require(0 <= interest <= due, "mortgage interest outside contractual payment")
         support = policy["cover"]
@@ -160,16 +199,21 @@ def mortgage_sale(sale, contract):
     gross, costs, prior = (sale[k] for k in ("proceeds", "costs", "senior_charges"))
     for value in (gross, costs, prior):
         money(value, "sale input", nullable=True)
-    equity = None if None in (gross, costs, prior) else max(0, gross - costs - prior)
+    paid_costs = capped(gross, costs)
+    after_costs = None if None in (gross, paid_costs) else gross - paid_costs
+    paid_senior = capped(after_costs, prior)
+    equity = None if None in (after_costs, paid_senior) else after_costs - paid_senior
     share = sale["borrower_share_bps"]
     require(share is None or type(share) is int and 0 <= share <= 10000, "invalid borrower equity share")
     confirmed = sale["consent"] == sale["priority"] == "assumed for fixture"
-    available = None if equity is None or share is None or not confirmed else equity * share // 10000
-    paid_costs = None if gross is None or costs is None else min(gross, costs)
-    paid_senior = None if None in (gross, paid_costs, prior) else min(gross - paid_costs, prior)
+    available = None
+    if after_costs == 0:
+        available = 0
+    elif equity is not None and share is not None and confirmed:
+        available = equity * share // 10000
     ledger = event("sale", basis, "sale", sequence=50, proceeds=available, costs=0, prior_charges=0,
                    amount=sale["public_cash_offer"])
-    if confirmed and share == 10000:
+    if confirmed and share == 10000 and after_costs != 0:
         ledger.update(proceeds=gross, costs=costs, prior_charges=prior)
     cash_rows = [
         cash(basis, "buyer", "sale solicitor", "sale proceeds", gross, "voluntary sale fixture"),
@@ -178,7 +222,7 @@ def mortgage_sale(sale, contract):
     ]
     return ledger, cash_rows, dict(
         **sale, sale_costs_paid=paid_costs, senior_paid=paid_senior,
-        senior_unpaid=None if paid_senior is None else prior - paid_senior,
+        senior_unpaid=None if None in (prior, paid_senior) else prior - paid_senior,
         free_equity=equity, borrower_equity_available_for_charge=available,
         residual_rule=contract.sale_residual,
     )
@@ -276,8 +320,11 @@ def run_cases(name, terms, fixtures, asset, appraisal, observation, used_allocat
         public = "mortgage fund" if name == "mortgage" else "asset fund"
         policy = terms["policies"][case["policy"]]
         contract = Contract.read(terms["contracts"][policy["contract"]])
-        repayment, affordability = repayment_events(fixtures["repayment"][case["repayment"]], fixtures["budgets"],
-                                                      contract, terms["pool_income"], used_allocations)
+        scenario = household_scenario(name, case)
+        repayment, affordability = repayment_events(
+            fixtures["repayment"][case["repayment"]], fixtures["budgets"], contract, terms["pool_income"],
+            scenario, used_allocations,
+        )
         extra = {}
         sales = None
         unresolved_origination = False
@@ -313,7 +360,13 @@ def run_cases(name, terms, fixtures, asset, appraisal, observation, used_allocat
                          sum(int(r["prior_applied"]) for r in events),
                          t13_comparison=case["t13"])
         events = advances + repayment
-        require(all(dated(row["date"]) <= observation for row in events), "loan event after common observation date")
+        last_event = max((dated(row["date"]) for row in events), default=None)
+        require(last_event is None or last_event <= observation, "loan event after common observation date")
+        coverage = case.get("balance_observed_through")
+        observed_through = dated(coverage) if coverage is not None else None
+        if observed_through is not None:
+            require(observed_through <= observation, "loan coverage date is after the common observation date")
+            require(last_event is None or last_event <= observed_through, "loan history extends beyond its coverage date")
         ledger = replay(contract, events, appraisal) if events and not unresolved_origination else []
         if sales:
             row = next(row for row in ledger if row["event_id"] == "sale")
@@ -336,9 +389,14 @@ def run_cases(name, terms, fixtures, asset, appraisal, observation, used_allocat
                                   "voluntary sale fixture") for owner, amount in distributions)
         cash_rows.extend(loan_cash(ledger, public))
         totals = summarize_cash(cash_rows, ledger, public, appraisal, observation, unresolved_origination)
-        observed_through = dated(case["balance_observed_through"]) if "balance_observed_through" in case else observation
-        totals["last_observed_debt"] = totals["closing_debt"]
-        if observed_through < observation:
+        last_known = next((row for row in reversed(ledger) if row["closing_balance"] is not None), None)
+        totals.update(
+            last_observed_debt=last_known["closing_balance"] if last_known else None,
+            last_observed_debt_date=last_known["date"] if last_known else None,
+        )
+        if not events and not unresolved_origination and observed_through is not None:
+            totals.update(last_observed_debt=0, last_observed_debt_date=observed_through)
+        if observed_through != observation:
             totals.update(net_public_receipts=None, net_public_cash=None, pv_net_receipts=None,
                           closing_debt=None, remission=None, cash_or_balance_unresolved=True)
         initial = [r for r in cash_rows if r["purpose"] not in RECEIPT_EVENTS]
@@ -351,7 +409,8 @@ def run_cases(name, terms, fixtures, asset, appraisal, observation, used_allocat
             first_cash_date=earliest, last_cash_date=latest, public_payer=public, support_payees=payees,
             latest_assessment_resources=last_affordability.get("signed_resources"),
             latest_assessment_headroom=last_affordability.get("headroom"),
-            rule_vintage=policy["vintage"], observation_date=observation, observed_through=observed_through,
+            rule_vintage=policy["vintage"], household_scenario=scenario,
+            observation_date=observation, observed_through=observed_through,
             withhold=case["withhold"],
             **totals, **extra,
         )])
@@ -382,6 +441,8 @@ def report(name, tables, appraisal):
         amounts = ["open" if value is None or
                    (row["gross_public_out"] is None and index < 2) else gbp(value)
                    for index, value in enumerate(amounts)]
+        if row["closing_debt"] is None and row["last_observed_debt"] is not None:
+            amounts[-1] = f"open (last £{gbp(row['last_observed_debt'])} on {row['last_observed_debt_date']})"
         dates = row["first_cash_date"]
         span = (f"{dates} to {row['last_cash_date']}" if dates and dates != row["last_cash_date"]
                 else str(dates or "open"))
@@ -415,6 +476,7 @@ def run_applications(args, root):
     asset, asset_hashes = asset_inputs(args.assets)
     appraisal = Appraisal(dated(terms["valuation_date"]), rate(terms["nominal_annual_discount"], 0))
     observation = dated(terms["observation_date"])
+    validate_shared_budgets(fixtures)
     used_allocations = set()
     results = {name: run_cases(name, terms, fixtures, asset, appraisal, observation, used_allocations)
                for name in ("mortgage", "assets")}
