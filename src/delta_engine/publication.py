@@ -42,6 +42,15 @@ PUBLICATIONS = {
 FIXTURE_SCOPE = "one invented case per arm"
 CONDITIONAL = "hypothetical control"
 PUBLIC_SIGN = "receipts positive, payments negative"
+CASH_CAPTION = "Cash is in nominal pounds (GBP). Public inflows are positive and payments are negative."
+TABLE_CAPTIONS = {
+    ASSET: CASH_CAPTION + " Installer totals and cumulative net cash summarise the component flows within each arm.",
+    REPAIR: "Immediate scenario costs are shown as positive amounts in nominal pounds (GBP). The success rate is a "
+            "percentage. Booked cash uses public inflows as positive and payments as negative.",
+    MORTGAGE: CASH_CAPTION + " Net cash summarises the dated flows. Contractual balances are stocks.",
+    CONTROLS: CASH_CAPTION + " Consolidated cash summarises the two entity legs. Each statistical treatment "
+              "uses the same advance.",
+}
 CASH_VINTAGE = "T15 2026-12-05 terms, reviewed T16"
 EXAMPLE = "independently reviewed bounded fixture"
 
@@ -74,7 +83,8 @@ def pick(rows, file, *, bundle="fixtures", **keys):
 
 def figure(table, key, measure, src, field, *, scenario, comparator, period, caveat,
            evidence=EXAMPLE, vintage=CASH_VINTAGE, scope=FIXTURE_SCOPE, status=None,
-           sign="nonnegative amount or stock", unit="GBP", sign_multiplier=1, supporting="", geography="unassigned"):
+           sign="nonnegative amount or stock", unit="GBP", sign_multiplier=1, supporting="", geography="unassigned",
+           price_basis=None):
     value = optional_int(src.values[field])
     state = status or ("open" if value is None else "reported")
     require((value is None) == (state in ("open", "inapplicable")), f"{key}: inconsistent value and status")
@@ -86,7 +96,9 @@ def figure(table, key, measure, src, field, *, scenario, comparator, period, cav
         measure=measure, scenario=scenario, comparator=comparator, value=value, unit=unit,
         value_status=state, evidence_status=evidence, population_scope=scope, geography=geography, period_or_date=period,
         sign_convention=sign, source_sign_multiplier=sign_multiplier,
-        price_basis=src.values.get("price_basis", "nominal fixture prices"),
+        price_basis=price_basis or ("nominal GBP" if unit == "GBP" else "inapplicable"),
+        source_unit="GBP pence" if unit == "GBP" else unit,
+        source_price_basis=src.values.get("price_basis") if unit == "GBP" else None,
         source_version=vintage, source_locator=src.locator(field), supporting_evidence=supporting,
         model_commit=SOURCE_COMMIT, bundle_manifest_sha256=SOURCE_MANIFESTS[src.bundle], caveat=caveat,
     )
@@ -197,18 +209,21 @@ def repair_rows(rows):
     replacement = amount(source, "direct_invoice")
     require(callout + p * parts + (1 - p) * replacement == amount(source, "expected_immediate")
             and amount(source, "booked_cash") == 0, "HH-03 sensitivity does not reconcile")
-    note = (f"One £{gbp(callout)} call-out or labour charge, £{gbp(parts)} parts only on success, and "
-            f"£{gbp(replacement)} installed replacement on failure. Immediate cost sensitivity only.")
+    note = (f"One repair attempt. The £{gbp(callout)} call-out and labour charge comes from P3-PRICEX §15 and "
+            f"applies outside the M25. The £{gbp(parts)} parts on success, £{gbp(replacement)} installed replacement "
+            "on failure and success probability are illustrative assumptions. The sensitivity books zero cash.")
     common = dict(
         scenario=f"Attempt repair once at {source.values['success_percent']}% success", comparator="Direct installed replacement",
         period=source.values["period"], caveat=note, evidence="reviewed sensitivity, unbooked",
         scope="one illustrative appliance", geography="outside M25 for the call-out input",
-        supporting=f"PUB-003 assurance schedule, pp. 26–27 ({PUB003})",
+        supporting=f"P3-PRICEX §15 as traced in the PUB-003 assurance schedule, pp. 26–27 ({PUB003})",
     )
-    return [figure(REPAIR, field, label, source, field, unit=unit, **common)
-            for field, label, unit in (
-                ("success_percent", "Assumed success", "%"), ("expected_immediate", "Expected immediate repair-route cost", "GBP"),
-                ("direct_invoice", "Direct installed replacement", "GBP"), ("booked_cash", "Cash booked by sensitivity", "GBP"),
+    return [figure(REPAIR, field, label, source, field, unit=unit, price_basis=basis, **common)
+            for field, label, unit, basis in (
+                ("success_percent", "Assumed success", "%", "inapplicable"),
+                ("expected_immediate", "Expected immediate repair-route cost", "GBP", "immediate scenario cost in nominal GBP"),
+                ("direct_invoice", "Immediate direct installed replacement cost", "GBP", "immediate scenario cost in nominal GBP"),
+                ("booked_cash", "Cash booked by sensitivity", "GBP", "booked cash in nominal GBP"),
             )]
 
 
@@ -241,10 +256,12 @@ def mortgage_rows(rows):
     require(last == year.values["last_event"] == payment.values["date"]
             and amount(hh01, "last_observed_debt") == amount(year, "last_event_balance") == amount(payment, "amount"),
             "HH-01 last dated payment and balance differ")
-    common = dict(scenario="HH-01 frozen SMI monthly equivalent", comparator=hh01.values["comparator"],
-                  caveat="Coverage ends 23 November 2026. £5,500 of earlier arrears is separate from this SMI loan.",
-                  vintage=hh01.values["rule_vintage"], scope=scope, geography="GB frozen SMI comparator terms")
-    output.append(figure(MORTGAGE, "HH-01/payment", "One public SMI payment", payment, "amount",
+    vintage = hh01.values["rule_vintage"]
+    common = dict(scenario="HH-01 invented SMI monthly-equivalent case", comparator=hh01.values["comparator"],
+                  caveat=f"Invented monthly equivalent. SMI terms are from {vintage.split(',')[0]}. "
+                  f"Fixture coverage ends {year.values['coverage_through']}. £5,500 of earlier arrears is separate.",
+                  vintage=vintage, scope=scope, geography="GB frozen SMI comparator terms")
+    output.append(figure(MORTGAGE, "HH-01/payment", "Illustrative SMI monthly-equivalent payment", payment, "amount",
                          period=payment.values["date"], sign=PUBLIC_SIGN, sign_multiplier=-1, **common))
     output.append(figure(MORTGAGE, "HH-01/last-balance", "Last observed contractual balance", hh01,
                          "last_observed_debt", period=last, **common))
@@ -340,7 +357,8 @@ def claim_mapping():
         (REPAIR, "PUB-004", None, "PUB-003 assurance schedule pp. 26–27; Original Reconciliation, AST-01", "Candidate",
          "HH-03 immediate cash sensitivity and assumptions. No booked cash.", PUB003),
         (MORTGAGE, "PUB-005", None, "§3, assurance references [S2] and [S3]", "Bounded supporting table",
-         "The £457.50 monthly equivalent as a dated observation. Closing stocks and further recovery are open.", PUB005),
+         "£457.50 illustrative monthly equivalent under Pass 3 SMI terms frozen on 23 November 2026. "
+         "This is an invented case. Closing stocks and further recovery are open.", PUB005),
         (MORTGAGE, "PUB-005", "Worked case 3", "Claim register worked cases, row 3, Existing arrears [M]", "Partial match",
          "£5,500 advance and £137.50 income collection arithmetic.", PUB005),
         (MORTGAGE, "PUB-005", "Worked case 6", "Claim register worked cases, row 6, Insufficient free equity [M]", "Partial match",
@@ -430,8 +448,8 @@ def markdown_table(headers, rows):
 def publication_report(history, figures, claims, withheld):
     lines = [
         "# Private T19 publication candidates", "",
-        "Candidate tables for independent review. GBP cash is positive for public receipts and negative for payments. "
-        "Stocks are shown as nonnegative amounts. Dates and coverage apply to the stated arm.",
+        "Candidate tables for independent review. Stocks are shown as nonnegative amounts. "
+        "Dates and coverage apply to the stated arm.",
     ]
     for table, title in TITLES.items():
         lines.extend(["", f"## {table} · {title}", "", f"{PUBLICATIONS[table]} · Private candidate", ""])
@@ -446,6 +464,7 @@ def publication_report(history, figures, claims, withheld):
                   r["caveat"] or "Historical source basis.") for r in history),
             ))
         else:
+            lines.extend([TABLE_CAPTIONS[table], ""])
             lines.extend(markdown_table(
                 ("Scenario", "Measure", "Date or period", "Value", "Unit", "Caveat"),
                 ((r["scenario"], r["measure"], r["period_or_date"], display(r["value"], r["value_status"]),
